@@ -250,7 +250,42 @@
       </div>
       {% endif %}
       
-      <form method="post" action="/gaar/test">
+      <!-- Quick Test Form -->
+      <div id="quick-test-form">
+        <div class="row">
+          <div>
+            <label>Brand/Keyword</label>
+            <input type="text" id="quick_brand_name" placeholder="e.g., 3 Wired Minds" onkeyup="debounceQuickTest()" />
+          </div>
+          <div>
+            <label>Website (optional)</label>
+            <input type="text" id="quick_website" placeholder="https://example.com" onkeyup="debounceQuickTest()" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Industry (optional)</label>
+            <input type="text" id="quick_industry" placeholder="e.g., AI marketing, fintech" onkeyup="debounceQuickTest()" />
+          </div>
+          <div>
+            <label>Engines to Test</label>
+            <div class="engines">
+              <label class="chip"><input type="checkbox" id="engine_chatgpt" value="chatgpt"> ChatGPT</label>
+              <label class="chip"><input type="checkbox" id="engine_gemini" value="gemini"> Gemini</label>
+              <label class="chip"><input type="checkbox" id="engine_claude" value="claude"> Claude</label>
+              <label class="chip"><input type="checkbox" id="engine_perplexity" value="perplexity"> Perplexity</label>
+              <label class="chip"><input type="checkbox" id="engine_mock" value="mock" checked> Mock Demo</label>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" onclick="runQuickTest()">🚀 Quick Visibility Test</button>
+          <button type="button" class="btn alt" onclick="showAdvancedForm()">Advanced Setup</button>
+        </div>
+      </div>
+      
+      <!-- Advanced Form (hidden by default) -->
+      <form method="post" action="/gaar/test" id="advanced-form" style="display: none;">
         <div class="row">
           <div>
             <label>Brand Name</label>
@@ -318,10 +353,24 @@
         </div>
         
         <div class="actions">
-          <button class="btn" type="submit">Run GAAR Analysis</button>
+          <button class="btn" type="submit">Run Full GAAR Analysis</button>
+          <button type="button" class="btn alt" onclick="showQuickForm()">← Back to Quick Test</button>
           <a class="btn alt" href="/gaar">Reset</a>
         </div>
       </form>
+      
+      <!-- Loading indicator -->
+      <div id="loading" style="display: none; text-align: center; padding: 20px;">
+        <div style="display: inline-block; width: 40px; height: 40px; border: 3px solid #263163; border-top: 3px solid var(--accent); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+        <p style="margin-top: 10px; color: var(--muted);">Testing brand visibility across AI engines...</p>
+      </div>
+      
+      <style>
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      </style>
     </div>
 
     {% if results %}
@@ -593,6 +642,151 @@
         addCustomPrompt();
       }
     });
+    
+    let debounceTimer;
+    
+    function debounceQuickTest() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        const brandName = document.getElementById('quick_brand_name').value.trim();
+        if (brandName.length > 2) {
+          runQuickTest();
+        }
+      }, 1500);
+    }
+    
+    function getSelectedEngines() {
+      const engines = [];
+      if (document.getElementById('engine_chatgpt').checked) engines.push('chatgpt');
+      if (document.getElementById('engine_gemini').checked) engines.push('gemini');
+      if (document.getElementById('engine_claude').checked) engines.push('claude');
+      if (document.getElementById('engine_perplexity').checked) engines.push('perplexity');
+      if (document.getElementById('engine_mock').checked) engines.push('mock');
+      return engines;
+    }
+    
+    async function runQuickTest() {
+      const brandName = document.getElementById('quick_brand_name').value.trim();
+      const website = document.getElementById('quick_website').value.trim();
+      const industry = document.getElementById('quick_industry').value.trim();
+      const engines = getSelectedEngines();
+      
+      if (!brandName) {
+        alert('Please enter a brand name or keyword');
+        return;
+      }
+      
+      // Show loading
+      document.getElementById('loading').style.display = 'block';
+      const resultsDiv = document.querySelector('.card:nth-of-type(3)');
+      if (resultsDiv) resultsDiv.style.display = 'none';
+      
+      try {
+        const formData = new FormData();
+        formData.append('brand_name', brandName);
+        formData.append('brand_domains', website);
+        formData.append('industry', industry);
+        engines.forEach(engine => formData.append('engines', engine));
+        
+        const response = await fetch('/gaar/quick-test', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.error) {
+          alert('Error: ' + data.error);
+        } else {
+          displayQuickResults(data);
+        }
+      } catch (error) {
+        alert('Error running test: ' + error.message);
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+      }
+    }
+    
+    function displayQuickResults(results) {
+      const html = `
+        <div class="card" style="margin-top:16px;">
+          <h2>Quick Visibility Results for "${results.brand_name}"</h2>
+          
+          <div class="grid">
+            <div class="kpi">
+              <h3>GAAR Score</h3>
+              <div class="val">${results.overall.GAAR_overall}</div>
+            </div>
+            <div class="kpi">
+              <h3>Visibility Score</h3>
+              <div class="val">${results.overall.Visibility_overall}</div>
+            </div>
+            <div class="kpi">
+              <h3>Cited Visibility</h3>
+              <div class="val">${results.overall.CitedVisibility_overall}</div>
+            </div>
+            <div class="kpi">
+              <h3>Auto-Generated Prompts</h3>
+              <div class="val">${results.meta.total_prompts}</div>
+            </div>
+          </div>
+          
+          <h3 style="margin-top:24px;">Engine Performance</h3>
+          <div style="overflow-x: auto;">
+            <table style="display: table; white-space: nowrap;">
+              <tr>
+                <th>Engine</th>
+                <th>GAAR Score</th>
+                <th>Visibility</th>
+                <th>Mention Rate</th>
+                <th>Lead Rate</th>
+                <th>Linked Rate</th>
+              </tr>
+              ${Object.entries(results.by_engine).map(([engine, scores]) => `
+                <tr>
+                  <td><strong>${engine.toUpperCase()}</strong></td>
+                  <td class="score">${Math.round(scores.GAAR_e * 10) / 10}</td>
+                  <td class="score">${Math.round(scores.Visibility_e * 10) / 10}</td>
+                  <td class="score">${Math.round(scores.mention_rate * 1000) / 10}%</td>
+                  <td class="score">${Math.round(scores.lead_rate * 1000) / 10}%</td>
+                  <td class="score">${Math.round(scores.linked_rate * 1000) / 10}%</td>
+                </tr>
+              `).join('')}
+            </table>
+          </div>
+          
+          <div class="actions">
+            <button class="btn alt" onclick="showAdvancedForm()">Run Detailed Analysis</button>
+            <a class="btn alt" href="/gaar/export.json">Download JSON</a>
+          </div>
+          
+          <p class="note">Quick test uses auto-generated prompts. For custom prompts and detailed analysis, use the Advanced Setup.</p>
+        </div>
+      `;
+      
+      // Remove existing results
+      const existingResults = document.querySelector('.card:nth-of-type(3)');
+      if (existingResults) existingResults.remove();
+      
+      // Add new results
+      document.querySelector('.wrap').insertAdjacentHTML('beforeend', html);
+    }
+    
+    function showAdvancedForm() {
+      document.getElementById('quick-test-form').style.display = 'none';
+      document.getElementById('advanced-form').style.display = 'block';
+      
+      // Copy values from quick form
+      const brandName = document.getElementById('quick_brand_name').value;
+      const website = document.getElementById('quick_website').value;
+      if (brandName) document.querySelector('input[name="brand_name"]').value = brandName;
+      if (website) document.querySelector('input[name="brand_domains"]').value = website;
+    }
+    
+    function showQuickForm() {
+      document.getElementById('quick-test-form').style.display = 'block';
+      document.getElementById('advanced-form').style.display = 'none';
+    }
     
     // Auto-generate on page load if brand name is filled
     document.addEventListener('DOMContentLoaded', function() {

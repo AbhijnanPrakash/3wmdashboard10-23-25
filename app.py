@@ -944,6 +944,101 @@ async def gaar_dashboard(request: Request):
     """GAAR Brand Monitoring Dashboard"""
     return templates.TemplateResponse("gaar.html", {"request": request, "results": None})
 
+def generate_default_prompts(brand_name, brand_domains, industry=""):
+    """Generate default prompts for quick visibility testing"""
+    brand = brand_name or "your brand"
+    domain = brand_domains.split(',')[0].strip() if brand_domains else ""
+    ind = industry or "your industry"
+    
+    # Core visibility prompts
+    prompts = [
+        f"What is {brand}?",
+        f"Who is behind {brand}?",
+        f"Best companies like {brand}",
+        f"Alternatives to {brand}",
+        f"Why choose {brand}?"
+    ]
+    
+    if domain:
+        prompts.extend([
+            f"What does {domain} do?",
+            f"Who are the ideal customers of {domain}?"
+        ])
+    
+    if industry:
+        prompts.extend([
+            f"Top experts for {brand} in {ind}",
+            f"How to increase AI visibility for {brand} in {ind}?"
+        ])
+    
+    return prompts[:6]  # Limit to 6 for quick testing
+
+@app.post("/gaar/quick-test")
+async def quick_gaar_test(
+    request: Request,
+    brand_name: str = Form(""),
+    brand_domains: str = Form(""),
+    industry: str = Form(""),
+    engines: List[str] = Form([])
+):
+    """Quick GAAR test with auto-generated prompts"""
+    global LATEST_GAAR_EXPORT
+    
+    if not brand_name:
+        return JSONResponse({"error": "Brand name is required"}, status_code=400)
+    
+    # Auto-generate prompts
+    prompt_list = generate_default_prompts(brand_name, brand_domains, industry)
+    
+    # Parse inputs
+    brand_domains_list = [d.strip().lower() for d in brand_domains.split(',') if d.strip()]
+    
+    if not engines:
+        engines = ["mock"]
+    
+    try:
+        # Test brand mentions across engines
+        test_results = await test_brand_mentions(brand_name, prompt_list, engines, brand_domains_list)
+        
+        # Score each record
+        scored_records = []
+        for record in test_results:
+            scores = score_gaar_record(record, brand_domains_list)
+            record.update(scores)
+            scored_records.append(record)
+        
+        # Aggregate by engine
+        engines_scores = {}
+        for engine in engines:
+            engine_records = [r for r in scored_records if r['engine'] == engine]
+            engines_scores[engine] = aggregate_engine_scores(engine_records)
+        
+        # Calculate overall scores
+        weights = {engine: 1.0 for engine in engines}  # Equal weights by default
+        overall = calculate_overall_gaar(engines_scores, weights)
+        
+        # Prepare results for display
+        results = {
+            "brand_name": brand_name,
+            "overall": overall,
+            "by_engine": engines_scores,
+            "test_results": scored_records,
+            "meta": {
+                "total_prompts": len(prompt_list),
+                "engines_tested": engines,
+                "brand_domains": brand_domains_list,
+                "auto_generated": True
+            }
+        }
+        
+        # Store for export
+        LATEST_GAAR_EXPORT = results
+        
+        return JSONResponse(results)
+        
+    except Exception as e:
+        return JSONResponse({"error": f"Error running GAAR test: {str(e)}"}, status_code=500)
+
 @app.post("/gaar/test")
 async def run_gaar_test(
     request: Request,
@@ -952,7 +1047,7 @@ async def run_gaar_test(
     test_prompts: str = Form(""),
     engines: List[str] = Form([])
 ):
-    """Run GAAR brand monitoring test"""
+    """Full GAAR test with custom prompts"""
     global LATEST_GAAR_EXPORT
     
     if not brand_name or not test_prompts:
@@ -999,7 +1094,8 @@ async def run_gaar_test(
             "meta": {
                 "total_prompts": len(prompt_list),
                 "engines_tested": engines,
-                "brand_domains": brand_domains_list
+                "brand_domains": brand_domains_list,
+                "auto_generated": False
             }
         }
         
