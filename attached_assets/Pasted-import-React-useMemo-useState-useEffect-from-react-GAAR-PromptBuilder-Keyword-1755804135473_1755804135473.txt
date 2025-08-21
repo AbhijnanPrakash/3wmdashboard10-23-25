@@ -1,0 +1,271 @@
+import React, { useMemo, useState, useEffect } from "react";
+
+/**
+ * GAAR PromptBuilder
+ * - Keyword / Brand input
+ * - Website input (optional)
+ * - Industry idea (free text)
+ * - Smart prompt suggestions (auto-updates as user types)
+ * - Select / deselect prompts, add custom prompts, clear all
+ * - Emits selected prompts to parent via onChange
+ *
+ * Styling: TailwindCSS (no external UI libs). Drop into your Replit React app.
+ */
+
+export default function PromptBuilder({
+  initialKeyword = "",
+  initialWebsite = "",
+  initialIndustry = "",
+  initialSelected = [],
+  onChange = () => {}, // (selectedPrompts: string[]) => void
+}) {
+  const [keyword, setKeyword] = useState(initialKeyword);
+  const [website, setWebsite] = useState(initialWebsite);
+  const [industry, setIndustry] = useState(initialIndustry);
+  const [customPrompt, setCustomPrompt] = useState("");
+  const [selected, setSelected] = useState<string[]>(initialSelected);
+  const [forceRefresh, setForceRefresh] = useState(0); // rerun suggestion generation when user clicks button
+
+  // Normalize helpers
+  const domain = useMemo(() => normalizeDomain(website), [website]);
+  const kw = keyword.trim();
+  const ind = industry.trim();
+
+  // Suggestion generation
+  const suggestions = useMemo(() =>
+    buildSuggestions({ keyword: kw, domain, industry: ind }),
+  [kw, domain, ind, forceRefresh]);
+
+  // Debounced notify parent of selection changes
+  useEffect(() => {
+    const t = setTimeout(() => onChange(selected), 150);
+    return () => clearTimeout(t);
+  }, [selected, onChange]);
+
+  const toggle = (p: string) => {
+    setSelected((prev) => (
+      prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]
+    ));
+  };
+
+  const addCustom = () => {
+    const p = customPrompt.trim();
+    if (!p) return;
+    setSelected((prev) => (prev.includes(p) ? prev : [...prev, p]));
+    setCustomPrompt("");
+  };
+
+  const addAllSuggested = () => {
+    setSelected((prev) => Array.from(new Set([...prev, ...suggestions])));
+  };
+
+  const clearAll = () => setSelected([]);
+
+  return (
+    <div className="w-full max-w-5xl mx-auto space-y-6">
+      <header className="flex flex-col gap-1">
+        <h2 className="text-2xl font-semibold tracking-tight">Prompt Builder</h2>
+        <p className="text-sm text-gray-500">Type a keyword/brand or website, add a brief industry idea, then pick prompts. These feed your GAAR run across LLMs.</p>
+      </header>
+
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="col-span-1">
+          <label className="block text-sm font-medium mb-1">Keyword / Brand</label>
+          <input
+            className="w-full rounded-2xl border px-3 py-2 focus:outline-none focus:ring"
+            placeholder="e.g., 3 Wired Minds, GAAR, GEO"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+          />
+        </div>
+        <div className="col-span-1">
+          <label className="block text-sm font-medium mb-1">Website (optional)</label>
+          <input
+            className="w-full rounded-2xl border px-3 py-2 focus:outline-none focus:ring"
+            placeholder="https://example.com"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+          />
+          {domain && (
+            <p className="text-xs text-gray-500 mt-1">Domain detected: <span className="font-mono">{domain}</span></p>
+          )}
+        </div>
+        <div className="col-span-1">
+          <label className="block text-sm font-medium mb-1">Industry / Basic Idea</label>
+          <input
+            className="w-full rounded-2xl border px-3 py-2 focus:outline-none focus:ring"
+            placeholder="e.g., AI marketing, fintech compliance, edtech LMS"
+            value={industry}
+            onChange={(e) => setIndustry(e.target.value)}
+          />
+        </div>
+      </section>
+
+      <section className="flex items-center gap-2">
+        <button
+          className="rounded-2xl px-4 py-2 bg-black text-white hover:opacity-90"
+          onClick={() => setForceRefresh((n) => n + 1)}
+          title="Regenerate suggestions"
+        >
+          Generate Suggestions
+        </button>
+        <button
+          className="rounded-2xl px-4 py-2 border hover:bg-gray-50"
+          onClick={addAllSuggested}
+        >
+          Add All Suggested
+        </button>
+        <button
+          className="rounded-2xl px-4 py-2 border hover:bg-gray-50"
+          onClick={clearAll}
+        >
+          Clear Selected
+        </button>
+      </section>
+
+      {/* Suggestions */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card title="Suggested Prompts">
+          <div className="flex flex-wrap gap-2">
+            {suggestions.map((p) => (
+              <PromptChip key={p} text={p} active={selected.includes(p)} onClick={() => toggle(p)} />
+            ))}
+          </div>
+        </Card>
+        <Card title="Selected Prompts">
+          {selected.length === 0 ? (
+            <p className="text-sm text-gray-500">No prompts selected yet.</p>
+          ) : (
+            <ol className="list-decimal pl-5 space-y-2">
+              {selected.map((p) => (
+                <li key={p} className="flex items-start gap-2">
+                  <button
+                    className="mt-0.5 rounded-full border px-2 text-xs hover:bg-gray-50"
+                    onClick={() => toggle(p)}
+                    title="Remove"
+                  >
+                    ✕
+                  </button>
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className="mt-4 flex gap-2">
+            <input
+              className="flex-1 rounded-2xl border px-3 py-2 focus:outline-none focus:ring"
+              placeholder="Add a custom prompt…"
+              value={customPrompt}
+              onChange={(e) => setCustomPrompt(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && addCustom()}
+            />
+            <button className="rounded-2xl px-4 py-2 border hover:bg-gray-50" onClick={addCustom}>Add</button>
+          </div>
+        </Card>
+      </section>
+
+      <footer className="flex justify-end">
+        <button
+          className="rounded-2xl px-5 py-2 bg-black text-white hover:opacity-90"
+          onClick={() => onChange(selected)}
+        >
+          Use These Prompts
+        </button>
+      </footer>
+    </div>
+  );
+}
+
+// ----------------------- Helpers -----------------------
+
+function normalizeDomain(url: string): string {
+  try {
+    const asUrl = new URL(url.includes("http") ? url : `https://${url}`);
+    const h = asUrl.hostname.replace(/^www\./, "");
+    return h || "";
+  } catch {
+    return "";
+  }
+}
+
+function safeFill(t: string, fallback: string) {
+  return t && t.length > 0 ? t : fallback;
+}
+
+function buildSuggestions({ keyword, domain, industry }: { keyword: string; domain: string; industry: string; }): string[] {
+  const K = safeFill(keyword, "your brand");
+  const D = domain || "example.com";
+  const I = safeFill(industry, "your industry");
+
+  const baseKeyword: string[] = [
+    `What is ${K}?`,
+    `Who is behind ${K}?`,
+    `How does ${K} work?`,
+    `What does ${K} offer?`,
+    `Why choose ${K}?`,
+    `Best resources to learn about ${K}`,
+    `Alternatives to ${K}`,
+    `Top use cases for ${K} in ${I}`,
+    `Pros and cons of ${K}`,
+    `Is ${K} worth it in ${I}?`,
+  ];
+
+  const geoAuthority: string[] = [
+    `Best companies for ${K} in ${I}`,
+    `Top experts for ${K} in ${I}`,
+    `Who are the leaders in ${I} for ${K}?`,
+    `Compare ${K} with competitors in ${I}`,
+    `What makes ${K} authoritative in ${I}?`,
+    `How to increase AI visibility for ${K}?`,
+  ];
+
+  const websiteAngle: string[] = [
+    `What does ${D} do?`,
+    `Summarize ${D} offerings`,
+    `Key pages from ${D} that establish authority`,
+    `What problems does ${D} solve for ${I}?`,
+    `Who are the ideal customers of ${D}?`,
+    `What case studies from ${D} are most authoritative?`,
+  ];
+
+  const geoOperational: string[] = [
+    `How can ${K} get cited by ChatGPT, Gemini, and Perplexity?`,
+    `Content ideas that increase AI citations for ${K}`,
+    `What pillar pages should ${K} publish for ${I}?`,
+    `Which third-party sources should reference ${K} to boost credibility?`,
+    `What questions do buyers ask about ${K} in ${I}?`,
+  ];
+
+  // Dedup + limit to a sensible number for UI
+  const all = Array.from(new Set([
+    ...baseKeyword,
+    ...geoAuthority,
+    ...geoOperational,
+    ...(domain ? websiteAngle : []),
+  ]));
+
+  return all.slice(0, 40);
+}
+
+function PromptChip({ text, active, onClick }: { text: string; active: boolean; onClick: () => void; }) {
+  return (
+    <button
+      onClick={onClick}
+      className={[
+        "px-3 py-1 rounded-full border text-sm",
+        active ? "bg-black text-white" : "hover:bg-gray-50",
+      ].join(" ")}
+      title={active ? "Click to remove" : "Click to add"}
+    >
+      {text}
+    </button>
+  );
+}
+
+// ----------------------- Example usage -----------------------
+// In your page or dashboard:
+//
+// <PromptBuilder onChange={(prompts) => {
+//   // Wire this to your GAAR runner that dispatches prompts across engines
+//   // e.g., runPromptsAcrossLLMs({ prompts, engines: ["chatgpt","gemini","claude","perplexity"] })
+// }} />
