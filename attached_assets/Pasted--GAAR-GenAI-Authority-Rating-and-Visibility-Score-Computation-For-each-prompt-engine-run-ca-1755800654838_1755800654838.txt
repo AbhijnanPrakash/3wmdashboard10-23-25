@@ -1,0 +1,141 @@
+# GAAR™ (GenAI Authority Rating) and Visibility Score Computation
+# For each prompt × engine run, capture structured records as follows:
+
+{
+  "engine": "chatgpt | gemini | claude | perplexity | copilot",
+  "prompt_id": "geo_q01",
+  "prompt_text": "What is Generative Engine Optimization?",
+  "brand": "3 Wired Minds",
+  "mentioned": true,                   # did the brand appear?
+  "mention_type": "direct|linked|implied|none",
+  "citations": [
+    {"url": "https://3wiredminds.com/...", "domain": "3wiredminds.com"}
+  ],
+  "position": "lead|middle|end|none",  # prominence in answer
+  "response_text": "(optional full text for QA/logs)"
+}
+
+-------------------------------------------------------------------
+# Scoring Rules
+
+## 1. Per-record sub-scores (0–100)
+- Frequency_i = 100 if mentioned=true else 0
+- Credibility_i:
+    100 if citation domain = official brand domain
+    85 if top-tier trusted media/journal
+    70 if reputable industry source
+    40 if user-generated content only
+    20 if mentioned with no citations
+    0 if not mentioned
+- Authority_i:
+    100 if position=lead
+    70  if position=middle
+    40  if position=end
+    0   if not mentioned
+
+## 2. Aggregate per engine (average across prompts)
+Freq_e = avg(Frequency_i)
+Cred_e = avg(Credibility_i)
+Auth_e = avg(Authority_i)
+
+GAAR_e = 0.40*Freq_e + 0.30*Cred_e + 0.30*Auth_e
+
+Also compute:
+mention_rate_e = (# records mentioned) / N
+lead_rate_e = (# lead mentions) / N
+linked_rate_e = (# linked mentions) / N
+
+Visibility_e = 100 * (0.60*mention_rate_e + 0.40*lead_rate_e)
+
+## 3. Overall (weighted average across engines)
+Assign weights to each engine (default equal):
+weights = {"chatgpt":1,"gemini":1,"claude":1,"perplexity":1,"copilot":1}
+
+Normalize: ŵ_e = w_e / Σ w_e
+
+GAAR_overall = Σ_e ( ŵ_e * GAAR_e )
+Visibility_overall = Σ_e ( ŵ_e * Visibility_e )
+CitedVisibility_overall = 100 * Σ_e ( ŵ_e * linked_rate_e )
+
+-------------------------------------------------------------------
+# Example Output (JSON)
+
+{
+  "brand": "3 Wired Minds",
+  "overall": {
+    "GAAR": 86.4,
+    "Visibility": 78.3,
+    "CitedVisibility": 41.0,
+    "weights_used": {"chatgpt":0.25,"gemini":0.25,"claude":0.25,"perplexity":0.25}
+  },
+  "by_engine": {
+    "chatgpt": {"GAAR": 89.0, "Visibility": 82.0, "mention_rate": 0.80, "lead_rate": 0.55, "linked_rate": 0.10},
+    "gemini":  {"GAAR": 83.5, "Visibility": 75.0, "mention_rate": 0.70, "lead_rate": 0.45, "linked_rate": 0.35},
+    "claude":  {"GAAR": 84.1, "Visibility": 76.2, "mention_rate": 0.72, "lead_rate": 0.48, "linked_rate": 0.05},
+    "perplexity":{"GAAR": 89.1, "Visibility": 79.8, "mention_rate": 0.78, "lead_rate": 0.50, "linked_rate": 0.80}
+  },
+  "notes": "Weights equal; adjust to reflect engine importance if needed."
+}
+
+-------------------------------------------------------------------
+# Minimal Python-like pseudocode
+
+from collections import defaultdict
+
+def score_record(rec, brand_domains, high_trust_domains, good_media_domains, ugc_domains):
+    mentioned = rec["mentioned"]
+    position = rec["position"]
+    cites = [c.get("domain","").lower() for c in rec.get("citations", [])]
+
+    # Frequency
+    freq = 100 if mentioned else 0
+
+    # Credibility
+    if not mentioned:
+        cred = 0
+    elif any(d in brand_domains for d in cites):
+        cred = 100
+    elif any(d in high_trust_domains for d in cites):
+        cred = 85
+    elif any(d in good_media_domains for d in cites):
+        cred = 70
+    elif any(d in ugc_domains for d in cites):
+        cred = 40
+    else:
+        cred = 20
+
+    # Authority
+    auth_map = {"lead":100,"middle":70,"end":40,"none":0}
+    auth = auth_map.get(position, 0)
+
+    return {"Frequency":freq,"Credibility":cred,"Authority":auth}
+
+def aggregate_engine(records):
+    if not records: return {"Freq":0,"Cred":0,"Auth":0,"GAAR_e":0,
+                            "mention_rate":0,"lead_rate":0,"linked_rate":0,"Visibility_e":0}
+    N = len(records)
+    F = sum(r["Frequency"] for r in records)/N
+    C = sum(r["Credibility"] for r in records)/N
+    A = sum(r["Authority"] for r in records)/N
+    GAAR_e = 0.40*F + 0.30*C + 0.30*A
+
+    mention_rate = sum(1 for r in records if r.get("Frequency")>0)/N
+    lead_rate = sum(1 for r in records if r.get("Authority")==100)/N
+    linked_rate = sum(1 for r in records if r.get("mention_type")=="linked")/N
+
+    Visibility_e = 100*(0.60*mention_rate + 0.40*lead_rate)
+
+    return {"Freq":F,"Cred":C,"Auth":A,"GAAR_e":GAAR_e,
+            "mention_rate":mention_rate,"lead_rate":lead_rate,"linked_rate":linked_rate,
+            "Visibility_e":Visibility_e}
+
+def overall(scores_by_engine, weights):
+    total_w = sum(weights.get(e,1.0) for e in scores_by_engine)
+    norm = {e:weights.get(e,1.0)/total_w for e in scores_by_engine}
+
+    gaar = sum(norm[e]*scores_by_engine[e]["GAAR_e"] for e in scores_by_engine)
+    visibility = sum(norm[e]*scores_by_engine[e]["Visibility_e"] for e in scores_by_engine)
+    cited_visibility = 100*sum(norm[e]*scores_by_engine[e]["linked_rate"] for e in scores_by_engine)
+
+    return {"GAAR_overall":gaar,"Visibility_overall":visibility,
+            "CitedVisibility_overall":cited_visibility,"weights_used":norm}
