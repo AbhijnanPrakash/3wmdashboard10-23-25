@@ -331,11 +331,11 @@ What is AI search optimization?" required></textarea>
           {% for engine, scores in results.by_engine.items() %}
           <tr>
             <td><strong>{{ engine.upper() }}</strong></td>
-            <td class="score">{{ "%.1f"|format(scores.GAAR_e) }}</td>
-            <td class="score">{{ "%.1f"|format(scores.Visibility_e) }}</td>
-            <td class="score">{{ "%.1%"|format(scores.mention_rate) }}</td>
-            <td class="score">{{ "%.1%"|format(scores.lead_rate) }}</td>
-            <td class="score">{{ "%.1%"|format(scores.linked_rate) }}</td>
+            <td class="score">{{ scores.GAAR_e|round(1) }}</td>
+            <td class="score">{{ scores.Visibility_e|round(1) }}</td>
+            <td class="score">{{ (scores.mention_rate * 100)|round(1) }}%</td>
+            <td class="score">{{ (scores.lead_rate * 100)|round(1) }}%</td>
+            <td class="score">{{ (scores.linked_rate * 100)|round(1) }}%</td>
           </tr>
           {% endfor %}
         </table>
