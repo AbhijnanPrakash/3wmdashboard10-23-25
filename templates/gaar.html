@@ -1,0 +1,400 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>GAAR™ Brand Monitoring — AI Engine Analysis Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root { 
+      --bg: #0b1020; 
+      --card: #111836; 
+      --ink: #eef1ff; 
+      --muted: #a7b0d6; 
+      --accent: #7c9bff; 
+      --ok: #31d0aa; 
+      --warn: #ffb020; 
+      --bad: #ff6b6b; 
+    }
+    body { 
+      margin: 0; 
+      font-family: Inter, system-ui, Segoe UI, Roboto; 
+      background: var(--bg); 
+      color: var(--ink); 
+    }
+    .wrap { 
+      max-width: 1200px; 
+      margin: 0 auto; 
+      padding: 32px; 
+    }
+    .card { 
+      background: linear-gradient(180deg, #111a3a 0%, #10142d 100%); 
+      border: 1px solid #1d254d; 
+      border-radius: 16px; 
+      padding: 20px; 
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35); 
+    }
+    h1 { 
+      font-size: 28px; 
+      margin: 0 0 6px; 
+    }
+    h2 {
+      font-size: 24px;
+      margin: 0 0 16px;
+    }
+    h3 {
+      font-size: 18px;
+      margin: 16px 0 8px;
+    }
+    .sub { 
+      color: var(--muted); 
+      margin-bottom: 18px; 
+    }
+    label { 
+      display: block; 
+      font-weight: 600; 
+      margin: 14px 0 6px; 
+    }
+    input[type=text], input[type=number], select, textarea { 
+      width: 100%; 
+      padding: 12px 14px; 
+      border-radius: 12px; 
+      border: 1px solid #263163; 
+      background: #0f1430; 
+      color: var(--ink);
+      box-sizing: border-box;
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    .row { 
+      display: grid; 
+      grid-template-columns: 1fr 1fr; 
+      gap: 16px; 
+    }
+    .full-width {
+      grid-column: 1 / -1;
+    }
+    @media (max-width: 768px) {
+      .row {
+        grid-template-columns: 1fr;
+      }
+    }
+    .engines { 
+      display: flex; 
+      gap: 16px; 
+      flex-wrap: wrap; 
+      margin: 10px 0; 
+    }
+    .chip { 
+      display: flex; 
+      align-items: center; 
+      gap: 8px; 
+      padding: 8px 12px; 
+      border-radius: 999px; 
+      border: 1px solid #263163; 
+      background: #0f1430; 
+      cursor: pointer;
+    }
+    .chip input[type=checkbox] {
+      width: auto;
+      margin: 0;
+    }
+    .actions { 
+      display: flex; 
+      gap: 12px; 
+      margin-top: 16px; 
+    }
+    .btn { 
+      background: var(--accent); 
+      color: #0b1020; 
+      font-weight: 700; 
+      padding: 12px 16px; 
+      border: none; 
+      border-radius: 12px; 
+      cursor: pointer; 
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn.alt { 
+      background: #1a244d; 
+      color: var(--ink); 
+    }
+    .btn:hover {
+      opacity: 0.9;
+    }
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      margin-top: 20px; 
+      overflow-x: auto;
+      display: block;
+      white-space: nowrap;
+    }
+    @media (min-width: 768px) {
+      table {
+        display: table;
+      }
+    }
+    th, td { 
+      padding: 10px; 
+      border-bottom: 1px solid #223066; 
+      text-align: left; 
+      font-size: 14px; 
+    }
+    .score { 
+      font-weight: 700; 
+    }
+    .note { 
+      color: var(--muted); 
+      font-size: 13px; 
+    }
+    .grid { 
+      display: grid; 
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+      gap: 16px; 
+    }
+    .kpi { 
+      background: #0f1430; 
+      border: 1px solid #263163; 
+      border-radius: 12px; 
+      padding: 16px; 
+      text-align: center; 
+    }
+    .kpi h3 { 
+      margin: 0; 
+      font-size: 14px; 
+      color: var(--muted); 
+    }
+    .kpi .val { 
+      font-size: 28px; 
+      font-weight: 800; 
+      margin-top: 6px; 
+    }
+    .error {
+      background: rgba(255,107,107,0.15);
+      color: #ff6b6b;
+      padding: 16px;
+      border-radius: 12px;
+      margin: 16px 0;
+    }
+    .nav {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .nav a {
+      padding: 8px 16px;
+      border-radius: 8px;
+      background: #1a244d;
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .nav a.active {
+      background: var(--accent);
+      color: #0b1020;
+    }
+    .details {
+      background: #0f1430;
+      border: 1px solid #263163;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .engine-results {
+      margin-top: 20px;
+    }
+    .engine-card {
+      background: #0f1430;
+      border: 1px solid #263163;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .mention-badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .mentioned {
+      background: rgba(49,208,170,0.15);
+      color: #31d0aa;
+    }
+    .not-mentioned {
+      background: rgba(255,107,107,0.15);
+      color: #ff6b6b;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Navigation -->
+    <div class="nav">
+      <a href="/">Phase 1 Content Audit</a>
+      <a href="/gaar" class="active">GAAR Brand Monitoring</a>
+    </div>
+
+    <div class="card">
+      <h1>GAAR™ Brand Monitoring Dashboard</h1>
+      <div class="sub">Test how your brand appears across AI engines. Enter test prompts and we'll analyze brand mentions, citations, and prominence across ChatGPT, Gemini, Claude, and Perplexity.</div>
+      
+      {% if error %}
+      <div class="error">
+        <strong>Error:</strong> {{ error }}
+      </div>
+      {% endif %}
+      
+      <form method="post" action="/gaar/test">
+        <div class="row">
+          <div>
+            <label>Brand Name</label>
+            <input type="text" name="brand_name" placeholder="e.g., 3 Wired Minds" required />
+          </div>
+          <div>
+            <label>Brand Domains (comma-separated)</label>
+            <input type="text" name="brand_domains" placeholder="e.g., 3wiredminds.com, yoursite.com" />
+          </div>
+        </div>
+        
+        <div class="row">
+          <div class="full-width">
+            <label>Test Prompts (one per line)</label>
+            <textarea name="test_prompts" placeholder="What is Generative Engine Optimization?
+Who are the leading SEO agencies?
+Best digital marketing consultants 2024
+What is AI search optimization?" required></textarea>
+          </div>
+        </div>
+        
+        <div class="row">
+          <div>
+            <label>AI Engines to Test</label>
+            <div class="engines">
+              <label class="chip"><input type="checkbox" name="engines" value="chatgpt"> ChatGPT</label>
+              <label class="chip"><input type="checkbox" name="engines" value="gemini"> Gemini</label>
+              <label class="chip"><input type="checkbox" name="engines" value="claude"> Claude</label>
+              <label class="chip"><input type="checkbox" name="engines" value="perplexity"> Perplexity</label>
+              <label class="chip"><input type="checkbox" name="engines" value="mock" checked> Mock Demo</label>
+            </div>
+          </div>
+        </div>
+        
+        <div class="actions">
+          <button class="btn" type="submit">Run GAAR Analysis</button>
+          <a class="btn alt" href="/gaar">Reset</a>
+        </div>
+      </form>
+    </div>
+
+    {% if results %}
+    <div class="card" style="margin-top:16px;">
+      <h2>GAAR Results for "{{ results.brand_name }}"</h2>
+      
+      <!-- Overall Metrics -->
+      <div class="grid">
+        <div class="kpi">
+          <h3>GAAR Score</h3>
+          <div class="val">{{ results.overall.GAAR_overall }}</div>
+        </div>
+        <div class="kpi">
+          <h3>Visibility Score</h3>
+          <div class="val">{{ results.overall.Visibility_overall }}</div>
+        </div>
+        <div class="kpi">
+          <h3>Cited Visibility</h3>
+          <div class="val">{{ results.overall.CitedVisibility_overall }}</div>
+        </div>
+        <div class="kpi">
+          <h3>Prompts Tested</h3>
+          <div class="val">{{ results.meta.total_prompts }}</div>
+        </div>
+      </div>
+
+      <!-- Engine Comparison -->
+      <h3 style="margin-top:24px;">Engine Performance</h3>
+      <div style="overflow-x: auto;">
+        <table style="display: table; white-space: nowrap;">
+          <tr>
+            <th>Engine</th>
+            <th>GAAR Score</th>
+            <th>Visibility</th>
+            <th>Mention Rate</th>
+            <th>Lead Rate</th>
+            <th>Linked Rate</th>
+          </tr>
+          {% for engine, scores in results.by_engine.items() %}
+          <tr>
+            <td><strong>{{ engine.upper() }}</strong></td>
+            <td class="score">{{ "%.1f"|format(scores.GAAR_e) }}</td>
+            <td class="score">{{ "%.1f"|format(scores.Visibility_e) }}</td>
+            <td class="score">{{ "%.1%"|format(scores.mention_rate) }}</td>
+            <td class="score">{{ "%.1%"|format(scores.lead_rate) }}</td>
+            <td class="score">{{ "%.1%"|format(scores.linked_rate) }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+
+      <!-- Detailed Results -->
+      <h3 style="margin-top:24px;">Test Results Detail</h3>
+      {% for result in results.test_results %}
+      {% if loop.index0 % results.meta.engines_tested|length == 0 %}
+      <div class="details">
+        <h4>Prompt: "{{ result.prompt_text }}"</h4>
+        <div class="engine-results">
+      {% endif %}
+          <div class="engine-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <strong>{{ result.engine.upper() }}</strong>
+              <span class="mention-badge {{ 'mentioned' if result.mentioned else 'not-mentioned' }}">
+                {{ 'Mentioned' if result.mentioned else 'Not Mentioned' }}
+              </span>
+            </div>
+            {% if result.mentioned %}
+            <div style="margin-top: 8px; font-size: 14px;">
+              <div><strong>Position:</strong> {{ result.position.title() }}</div>
+              <div><strong>Type:</strong> {{ result.mention_type.title() }}</div>
+              {% if result.citations %}
+              <div><strong>Citations:</strong> 
+                {% for cite in result.citations %}
+                <a href="{{ cite.url }}" target="_blank" style="color: var(--accent);">{{ cite.domain }}</a>{% if not loop.last %}, {% endif %}
+                {% endfor %}
+              </div>
+              {% endif %}
+              <div style="margin-top: 8px;">
+                <span style="color: var(--muted);">Scores:</span>
+                <span style="margin-left: 8px;">F: {{ result.Frequency }}</span>
+                <span style="margin-left: 8px;">C: {{ result.Credibility }}</span>
+                <span style="margin-left: 8px;">A: {{ result.Authority }}</span>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+      {% if loop.index0 % results.meta.engines_tested|length == results.meta.engines_tested|length - 1 %}
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+
+      <div class="actions">
+        <a class="btn alt" href="/gaar/export.json">Download JSON</a>
+      </div>
+      
+      <p class="note">GAAR = 40% Frequency + 30% Credibility + 30% Authority. Visibility = 60% Mention Rate + 40% Lead Rate. Scores range 0-100.</p>
+    </div>
+    {% endif %}
+
+    <div class="card" style="margin-top:16px;">
+      <h3>About GAAR™ Brand Monitoring</h3>
+      <p class="note">GAAR (GenAI Authority Rating) measures how prominently and credibly your brand appears in AI engine responses. Test various prompts to understand your brand's visibility across different AI platforms and optimize your content strategy accordingly.</p>
+      <p class="note"><strong>Scoring:</strong> Frequency (mentioned vs not), Credibility (citation quality), Authority (position prominence). Higher scores indicate better AI search visibility.</p>
+    </div>
+  </div>
+</body>
+</html>

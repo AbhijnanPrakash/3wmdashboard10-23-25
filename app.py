@@ -660,6 +660,367 @@ async def export_csv():
     out.seek(0)
     return StreamingResponse(iter([out.getvalue()]), media_type="text/csv", headers={"Content-Disposition":"attachment; filename=gaar_dashboard.csv"})
 
+# ------------------------------------
+# GAAR Brand Monitoring System
+# ------------------------------------
+
+# Global storage for GAAR results
+LATEST_GAAR_EXPORT = None
+
+# Domain classification for credibility scoring
+DOMAIN_CLASSIFICATIONS = {
+    "high_trust": ["nature.com", "science.org", "acm.org", "ieee.org", "nejm.org", "pubmed.ncbi.nlm.nih.gov"],
+    "good_media": ["techcrunch.com", "wired.com", "arstechnica.com", "theverge.com", "engadget.com", "zdnet.com", "cnet.com"],
+    "ugc": ["reddit.com", "stackoverflow.com", "quora.com", "medium.com", "linkedin.com", "twitter.com", "facebook.com"]
+}
+
+def score_gaar_record(record, brand_domains):
+    """Score a single GAAR record according to the specification"""
+    mentioned = record.get("mentioned", False)
+    position = record.get("position", "none")
+    citations = record.get("citations", [])
+    cite_domains = [c.get("domain", "").lower() for c in citations]
+    
+    # Frequency score
+    frequency = 100 if mentioned else 0
+    
+    # Credibility score
+    if not mentioned:
+        credibility = 0
+    elif any(d in brand_domains for d in cite_domains):
+        credibility = 100
+    elif any(d in DOMAIN_CLASSIFICATIONS["high_trust"] for d in cite_domains):
+        credibility = 85
+    elif any(d in DOMAIN_CLASSIFICATIONS["good_media"] for d in cite_domains):
+        credibility = 70
+    elif any(d in DOMAIN_CLASSIFICATIONS["ugc"] for d in cite_domains):
+        credibility = 40
+    else:
+        credibility = 20
+    
+    # Authority score
+    auth_map = {"lead": 100, "middle": 70, "end": 40, "none": 0}
+    authority = auth_map.get(position, 0)
+    
+    return {
+        "Frequency": frequency,
+        "Credibility": credibility,
+        "Authority": authority
+    }
+
+def aggregate_engine_scores(records):
+    """Aggregate scores for a single engine"""
+    if not records:
+        return {
+            "Freq": 0, "Cred": 0, "Auth": 0, "GAAR_e": 0,
+            "mention_rate": 0, "lead_rate": 0, "linked_rate": 0, "Visibility_e": 0
+        }
+    
+    N = len(records)
+    F = sum(r["Frequency"] for r in records) / N
+    C = sum(r["Credibility"] for r in records) / N
+    A = sum(r["Authority"] for r in records) / N
+    GAAR_e = 0.40 * F + 0.30 * C + 0.30 * A
+    
+    mention_rate = sum(1 for r in records if r.get("Frequency", 0) > 0) / N
+    lead_rate = sum(1 for r in records if r.get("Authority", 0) == 100) / N
+    linked_rate = sum(1 for r in records if r.get("mention_type") == "linked") / N
+    
+    Visibility_e = 100 * (0.60 * mention_rate + 0.40 * lead_rate)
+    
+    return {
+        "Freq": F, "Cred": C, "Auth": A, "GAAR_e": GAAR_e,
+        "mention_rate": mention_rate, "lead_rate": lead_rate, 
+        "linked_rate": linked_rate, "Visibility_e": Visibility_e
+    }
+
+def calculate_overall_gaar(scores_by_engine, weights):
+    """Calculate overall GAAR scores across engines"""
+    if not scores_by_engine:
+        return {"GAAR_overall": 0, "Visibility_overall": 0, "CitedVisibility_overall": 0}
+    
+    total_w = sum(weights.get(e, 1.0) for e in scores_by_engine)
+    norm = {e: weights.get(e, 1.0) / total_w for e in scores_by_engine}
+    
+    gaar = sum(norm[e] * scores_by_engine[e]["GAAR_e"] for e in scores_by_engine)
+    visibility = sum(norm[e] * scores_by_engine[e]["Visibility_e"] for e in scores_by_engine)
+    cited_visibility = 100 * sum(norm[e] * scores_by_engine[e]["linked_rate"] for e in scores_by_engine)
+    
+    return {
+        "GAAR_overall": round(gaar, 1),
+        "Visibility_overall": round(visibility, 1),
+        "CitedVisibility_overall": round(cited_visibility, 1),
+        "weights_used": norm
+    }
+
+async def analyze_ai_response(response_text, brand_name, brand_domains):
+    """Analyze AI response for brand mentions and characteristics"""
+    if not response_text or not brand_name:
+        return {"mentioned": False, "mention_type": "none", "position": "none", "citations": []}
+    
+    response_lower = response_text.lower()
+    brand_lower = brand_name.lower()
+    
+    # Check if brand is mentioned
+    mentioned = brand_lower in response_lower
+    if not mentioned:
+        return {"mentioned": False, "mention_type": "none", "position": "none", "citations": []}
+    
+    # Determine position (rough heuristic)
+    response_len = len(response_text)
+    brand_pos = response_lower.find(brand_lower)
+    
+    if brand_pos < response_len * 0.3:
+        position = "lead"
+    elif brand_pos < response_len * 0.7:
+        position = "middle"
+    else:
+        position = "end"
+    
+    # Look for citations/links
+    citations = []
+    mention_type = "direct"
+    
+    # Simple URL detection
+    import re
+    url_pattern = r'https?://[^\s<>"]+'
+    urls = re.findall(url_pattern, response_text)
+    
+    for url in urls:
+        for domain in brand_domains:
+            if domain.lower() in url.lower():
+                citations.append({"url": url, "domain": domain})
+                mention_type = "linked"
+                break
+    
+    return {
+        "mentioned": mentioned,
+        "mention_type": mention_type,
+        "position": position,
+        "citations": citations
+    }
+
+async def query_openai_engine(prompt, api_key):
+    """Query OpenAI API"""
+    if not api_key:
+        return "[OpenAI API key not configured]"
+    
+    try:
+        url = "https://api.openai.com/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        }
+        payload = {
+            "model": "gpt-4o-mini",
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.7,
+            "max_tokens": 500
+        }
+        
+        async with httpx.AsyncClient(timeout=30) as client:
+            response = await client.post(url, headers=headers, json=payload)
+            data = response.json()
+            
+        if "choices" in data and len(data["choices"]) > 0:
+            return data["choices"][0]["message"]["content"]
+        else:
+            return f"[OpenAI API Error: {data.get('error', {}).get('message', 'Unknown error')}]"
+            
+    except Exception as e:
+        return f"[OpenAI API Error: {str(e)}]"
+
+async def query_gemini_engine(prompt, api_key):
+    """Query Gemini API"""
+    if not api_key:
+        return "[Gemini API key not configured]"
+    
+    try:
+        # Note: Using Google's Gemini REST API
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro-latest:generateContent?key={api_key}"
+        headers = {"Content-Type": "application/json"}
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": 0.7,
+                "maxOutputTokens": 500
+            }
+        }
+        
+        async with httpx.AsyncClient(timeout=30) as client:
+            response = await client.post(url, headers=headers, json=payload)
+            data = response.json()
+            
+        if "candidates" in data and len(data["candidates"]) > 0:
+            candidate = data["candidates"][0]
+            if "content" in candidate and "parts" in candidate["content"]:
+                return candidate["content"]["parts"][0].get("text", "[No text response]")
+        
+        return f"[Gemini API Error: {data.get('error', {}).get('message', 'Unknown error')}]"
+        
+    except Exception as e:
+        return f"[Gemini API Error: {str(e)}]"
+
+async def test_brand_mentions(brand_name, test_prompts, engines, brand_domains):
+    """Test brand mentions across multiple AI engines"""
+    results = []
+    
+    # Get API keys
+    openai_key = os.getenv("OPENAI_API_KEY")
+    gemini_key = os.getenv("GEMINI_API_KEY")
+    
+    for prompt_id, prompt_text in enumerate(test_prompts):
+        for engine in engines:
+            if engine == "mock":
+                # Mock response for demonstration
+                import random
+                mentioned = random.choice([True, False])
+                position = random.choice(["lead", "middle", "end", "none"]) if mentioned else "none"
+                mention_type = random.choice(["direct", "linked", "implied"]) if mentioned else "none"
+                citations = []
+                if mentioned and random.random() > 0.5:
+                    citations = [{"url": f"https://{random.choice(brand_domains or ['example.com'])}/example", "domain": random.choice(brand_domains or ['example.com'])}]
+                
+                record = {
+                    "engine": engine,
+                    "prompt_id": f"prompt_{prompt_id:02d}",
+                    "prompt_text": prompt_text,
+                    "brand": brand_name,
+                    "mentioned": mentioned,
+                    "mention_type": mention_type,
+                    "citations": citations,
+                    "position": position,
+                    "response_text": f"Mock response for '{prompt_text}' mentioning {brand_name if mentioned else 'other topics'}."
+                }
+                results.append(record)
+                
+            elif engine == "chatgpt":
+                response_text = await query_openai_engine(prompt_text, openai_key)
+                analysis = await analyze_ai_response(response_text, brand_name, brand_domains)
+                
+                record = {
+                    "engine": engine,
+                    "prompt_id": f"prompt_{prompt_id:02d}",
+                    "prompt_text": prompt_text,
+                    "brand": brand_name,
+                    "response_text": response_text[:500] + ("..." if len(response_text) > 500 else ""),
+                    **analysis
+                }
+                results.append(record)
+                
+            elif engine == "gemini":
+                response_text = await query_gemini_engine(prompt_text, gemini_key)
+                analysis = await analyze_ai_response(response_text, brand_name, brand_domains)
+                
+                record = {
+                    "engine": engine,
+                    "prompt_id": f"prompt_{prompt_id:02d}",
+                    "prompt_text": prompt_text,
+                    "brand": brand_name,
+                    "response_text": response_text[:500] + ("..." if len(response_text) > 500 else ""),
+                    **analysis
+                }
+                results.append(record)
+                
+            else:
+                # Placeholder for other engines (Claude, Perplexity)
+                record = {
+                    "engine": engine,
+                    "prompt_id": f"prompt_{prompt_id:02d}",
+                    "prompt_text": prompt_text,
+                    "brand": brand_name,
+                    "mentioned": False,
+                    "mention_type": "none",
+                    "citations": [],
+                    "position": "none",
+                    "response_text": f"[{engine.upper()} API integration pending - add your API key to enable]"
+                }
+                results.append(record)
+    
+    return results
+
+@app.get("/gaar", response_class=HTMLResponse)
+async def gaar_dashboard(request: Request):
+    """GAAR Brand Monitoring Dashboard"""
+    return templates.TemplateResponse("gaar.html", {"request": request, "results": None})
+
+@app.post("/gaar/test")
+async def run_gaar_test(
+    request: Request,
+    brand_name: str = Form(""),
+    brand_domains: str = Form(""),
+    test_prompts: str = Form(""),
+    engines: List[str] = Form([])
+):
+    """Run GAAR brand monitoring test"""
+    global LATEST_GAAR_EXPORT
+    
+    if not brand_name or not test_prompts:
+        return templates.TemplateResponse("gaar.html", {
+            "request": request,
+            "results": None,
+            "error": "Brand name and test prompts are required"
+        })
+    
+    # Parse inputs
+    brand_domains_list = [d.strip().lower() for d in brand_domains.split(',') if d.strip()]
+    prompt_list = [p.strip() for p in test_prompts.split('\n') if p.strip()]
+    
+    if not engines:
+        engines = ["mock"]
+    
+    try:
+        # Test brand mentions across engines
+        test_results = await test_brand_mentions(brand_name, prompt_list, engines, brand_domains_list)
+        
+        # Score each record
+        scored_records = []
+        for record in test_results:
+            scores = score_gaar_record(record, brand_domains_list)
+            record.update(scores)
+            scored_records.append(record)
+        
+        # Aggregate by engine
+        engines_scores = {}
+        for engine in engines:
+            engine_records = [r for r in scored_records if r['engine'] == engine]
+            engines_scores[engine] = aggregate_engine_scores(engine_records)
+        
+        # Calculate overall scores
+        weights = {engine: 1.0 for engine in engines}  # Equal weights by default
+        overall = calculate_overall_gaar(engines_scores, weights)
+        
+        # Prepare results for display
+        results = {
+            "brand_name": brand_name,
+            "overall": overall,
+            "by_engine": engines_scores,
+            "test_results": scored_records,
+            "meta": {
+                "total_prompts": len(prompt_list),
+                "engines_tested": engines,
+                "brand_domains": brand_domains_list
+            }
+        }
+        
+        # Store for export
+        LATEST_GAAR_EXPORT = results
+        
+        return templates.TemplateResponse("gaar.html", {"request": request, "results": results})
+        
+    except Exception as e:
+        return templates.TemplateResponse("gaar.html", {
+            "request": request,
+            "results": None,
+            "error": f"Error running GAAR test: {str(e)}"
+        })
+
+@app.get("/gaar/export.json")
+async def export_gaar_json():
+    if not LATEST_GAAR_EXPORT:
+        return JSONResponse({"error": "No GAAR results yet"}, status_code=400)
+    return JSONResponse(LATEST_GAAR_EXPORT)
+
 # Replit entrypoint
 if __name__ == "__main__":
     import uvicorn
