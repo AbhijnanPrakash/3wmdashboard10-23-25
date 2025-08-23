@@ -1,0 +1,142 @@
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>GAAR™ Phase 1 — AI Search Visibility Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root { --bg:#0b1020; --card:#111836; --ink:#eef1ff; --muted:#a7b0d6; --accent:#7c9bff; --ok:#31d0aa; --warn:#ffb020; --bad:#ff6b6b; }
+    body { margin:0; font-family:Inter,system-ui,Segoe UI,Roboto; background:var(--bg); color:var(--ink); }
+    .wrap { max-width:1100px; margin:0 auto; padding:32px; }
+    .card { background:linear-gradient(180deg, #111a3a 0%, #10142d 100%); border:1px solid #1d254d; border-radius:16px; padding:20px; box-shadow:0 10px 30px rgba(0,0,0,0.35); }
+    h1 { font-size:28px; margin:0 0 6px; }
+    .sub { color:var(--muted); margin-bottom:18px; }
+    label { display:block; font-weight:600; margin:14px 0 6px; }
+    input[type=text], input[type=number], select, textarea { width:100%; padding:12px 14px; border-radius:12px; border:1px solid #263163; background:#0f1430; color:var(--ink); }
+    .row { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+    .providers { display:flex; gap:16px; flex-wrap:wrap; margin:10px 0; }
+    .chip { display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; border:1px solid #263163; background:#0f1430; }
+    .actions { display:flex; gap:12px; margin-top:16px; }
+    .btn { background:var(--accent); color:#0b1020; font-weight:700; padding:12px 16px; border:none; border-radius:12px; cursor:pointer; }
+    .btn.alt { background:#1a244d; color:var(--ink); }
+    table { width:100%; border-collapse:collapse; margin-top:20px; }
+    th, td { padding:10px; border-bottom:1px solid #223066; text-align:left; font-size:14px; }
+    .score { font-weight:700; }
+    .tag { padding:2px 8px; border-radius:8px; font-size:12px; }
+    .ok { background:rgba(49,208,170,0.15); color:#31d0aa; }
+    .warn { background:rgba(255,176,32,0.15); color:#ffb020; }
+    .bad { background:rgba(255,107,107,0.15); color:#ff6b6b; }
+    .note { color:var(--muted); font-size:13px; }
+    .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; }
+    .kpi { background:#0f1430; border:1px solid #263163; border-radius:12px; padding:16px; text-align:center; }
+    .kpi h3 { margin:0; font-size:14px; color:var(--muted); }
+    .kpi .val { font-size:28px; font-weight:800; margin-top:6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>GAAR™ Phase 1 — AI Search Visibility Dashboard</h1>
+      <div class="sub">Enter a target keyword and/or a website. We'll crawl a few pages, run GAAR Phase 1 heuristics, query selected LLMs, and compute your AI Search Visibility Score (0–100).</div>
+      <form method="post" action="/audit">
+        <div class="row">
+          <div>
+            <label>Target Keyword</label>
+            <input type="text" name="keyword" placeholder="e.g., best running shoes for flat feet" />
+          </div>
+          <div>
+            <label>Website URL (optional)</label>
+            <input type="text" name="url" placeholder="https://example.com" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Max pages to crawl (same domain)</label>
+            <input type="number" name="max_pages" min="1" max="15" value="3" />
+          </div>
+          <div>
+            <label>LLM Providers</label>
+            <div class="providers">
+              <label class="chip"><input type="checkbox" name="providers" value="openai" checked> OpenAI</label>
+              <label class="chip"><input type="checkbox" name="providers" value="anthropic"> Anthropic</label>
+              <label class="chip"><input type="checkbox" name="providers" value="google"> Google</label>
+              <label class="chip"><input type="checkbox" name="providers" value="mock" checked> Mock (no API key needed)</label>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Run Audit</button>
+          <a class="btn alt" href="/">Reset</a>
+        </div>
+      </form>
+    </div>
+
+    {% if results %}
+    <div class="card" style="margin-top:16px;">
+      <h2>Results</h2>
+      <div class="grid">
+        <div class="kpi">
+          <h3>Overall Visibility</h3>
+          <div class="val">{{ results.overall_score }}</div>
+        </div>
+        <div class="kpi">
+          <h3>Pages Audited</h3>
+          <div class="val">{{ results.meta.pages_audited }}</div>
+        </div>
+        <div class="kpi">
+          <h3>Providers</h3>
+          <div class="val">{{ results.meta.providers|join(", ") }}</div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:18px;">Provider Comparison</h3>
+      <table>
+        <tr>
+          <th>Provider</th>
+          <th>GAAR (G)</th>
+          <th>GAAR (A)</th>
+          <th>GAAR (A2)</th>
+          <th>GAAR (R)</th>
+          <th>Answerability</th>
+          <th>Snippet Readiness</th>
+          <th>FAQ/PAA Coverage</th>
+          <th>Schema/Structure</th>
+          <th>Technical Hygiene</th>
+          <th><strong>Total</strong></th>
+        </tr>
+        {% for row in results.provider_rows %}
+        <tr>
+          <td>{{ row.name }}</td>
+          <td class="score">{{ row.G }}</td>
+          <td class="score">{{ row.A }}</td>
+          <td class="score">{{ row.A2 }}</td>
+          <td class="score">{{ row.R }}</td>
+          <td>{{ row.answerability }}</td>
+          <td>{{ row.snippet }}</td>
+          <td>{{ row.faq }}</td>
+          <td>{{ row.schema }}</td>
+          <td>{{ row.tech }}</td>
+          <td class="score">{{ row.total }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+
+      <div class="actions">
+        <a class="btn alt" href="/export.json">Download JSON</a>
+        <a class="btn alt" href="/export.csv">Download CSV</a>
+      </div>
+      <p class="note">Scoring is 0–100 per metric. Overall = weighted blend of GAAR and AI Visibility dimensions. Adjust weights in code as needed.</p>
+    </div>
+    {% endif %}
+
+    <div class="card" style="margin-top:16px;">
+      <h3>About GAAR™ Phase 1</h3>
+      <p class="note">Phase 1 focuses on on-page content readiness and credibility signals necessary for generative engines to extract high‑quality answers. Dimensions here are customized for demonstration and include Governance (G), Authority/Expertise (A), Accuracy & Evidence (A2), and Readiness/Structure (R), along with AI‑oriented metrics like Answerability and Snippet/PAA readiness.</p>
+    </div>
+  </div>
+</body>
+</html>
