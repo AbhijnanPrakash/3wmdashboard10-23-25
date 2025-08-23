@@ -3,688 +3,488 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>GAAR™ Brand Monitoring — AI Engine Analysis Dashboard</title>
+  <title>GAAR™ Brand Visibility Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
   <style>
     :root { 
-      --bg: #0b1020; 
-      --card: #111836; 
-      --ink: #eef1ff; 
-      --muted: #a7b0d6; 
-      --accent: #7c9bff; 
-      --ok: #31d0aa; 
-      --warn: #ffb020; 
-      --bad: #ff6b6b; 
+      --primary: #2563eb;
+      --primary-light: #3b82f6;
+      --bg: #fafafa;
+      --card: #ffffff;
+      --text: #1f2937;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --surface: #f9fafb;
     }
+    
+    * { box-sizing: border-box; }
+    
     body { 
       margin: 0; 
-      font-family: Inter, system-ui, Segoe UI, Roboto; 
+      font-family: Inter, system-ui, sans-serif; 
       background: var(--bg); 
-      color: var(--ink); 
+      color: var(--text);
+      line-height: 1.6;
     }
-    .wrap { 
-      max-width: 1200px; 
+    
+    .container { 
+      max-width: 1000px; 
       margin: 0 auto; 
-      padding: 32px; 
+      padding: 24px; 
     }
+    
+    .nav {
+      display: flex;
+      gap: 2px;
+      margin-bottom: 32px;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 4px;
+      border: 1px solid var(--border);
+    }
+    
+    .nav a {
+      padding: 12px 20px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 500;
+      transition: all 0.2s;
+      flex: 1;
+      text-align: center;
+    }
+    
+    .nav a.active {
+      background: var(--primary);
+      color: white;
+      font-weight: 600;
+    }
+    
     .card { 
-      background: linear-gradient(180deg, #111a3a 0%, #10142d 100%); 
-      border: 1px solid #1d254d; 
-      border-radius: 16px; 
-      padding: 20px; 
-      box-shadow: 0 10px 30px rgba(0,0,0,0.35); 
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
+    
     h1 { 
-      font-size: 28px; 
-      margin: 0 0 6px; 
+      font-size: 32px; 
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: var(--text);
     }
-    h2 {
-      font-size: 24px;
-      margin: 0 0 16px;
-    }
-    h3 {
+    
+    .subtitle { 
+      color: var(--text-muted); 
       font-size: 18px;
-      margin: 16px 0 8px;
+      margin-bottom: 32px;
+      line-height: 1.5;
     }
-    .sub { 
-      color: var(--muted); 
-      margin-bottom: 18px; 
+    
+    .form-section {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
     }
+    
+    .form-row { 
+      display: grid; 
+      grid-template-columns: 1fr 1fr; 
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    
+    @media (max-width: 768px) {
+      .form-row { grid-template-columns: 1fr; }
+    }
+    
     label { 
       display: block; 
       font-weight: 600; 
-      margin: 14px 0 6px; 
+      margin-bottom: 8px;
+      color: var(--text);
+      font-size: 14px;
     }
-    input[type=text], input[type=number], select, textarea { 
+    
+    input[type=text] { 
       width: 100%; 
-      padding: 12px 14px; 
-      border-radius: 12px; 
-      border: 1px solid #263163; 
-      background: #0f1430; 
-      color: var(--ink);
-      box-sizing: border-box;
+      padding: 12px 16px; 
+      border-radius: 8px; 
+      border: 1px solid var(--border); 
+      background: var(--card);
+      color: var(--text);
+      font-size: 16px;
+      transition: border-color 0.2s;
     }
-    textarea {
-      min-height: 120px;
-      resize: vertical;
+    
+    input[type=text]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
     }
-    .row { 
-      display: grid; 
-      grid-template-columns: 1fr 1fr; 
-      gap: 16px; 
-    }
-    .full-width {
-      grid-column: 1 / -1;
-    }
-    @media (max-width: 768px) {
-      .row {
-        grid-template-columns: 1fr;
-      }
-    }
+    
     .engines { 
       display: flex; 
-      gap: 16px; 
-      flex-wrap: wrap; 
-      margin: 10px 0; 
+      gap: 12px; 
+      flex-wrap: wrap;
+      margin-top: 8px;
     }
-    .chip { 
+    
+    .engine-chip { 
       display: flex; 
       align-items: center; 
       gap: 8px; 
-      padding: 8px 12px; 
-      border-radius: 999px; 
-      border: 1px solid #263163; 
-      background: #0f1430; 
-      cursor: pointer;
-    }
-    .chip input[type=checkbox] {
-      width: auto;
-      margin: 0;
-    }
-    .actions { 
-      display: flex; 
-      gap: 12px; 
-      margin-top: 16px; 
-    }
-    .btn { 
-      background: var(--accent); 
-      color: #0b1020; 
-      font-weight: 700; 
       padding: 12px 16px; 
-      border: none; 
-      border-radius: 12px; 
-      cursor: pointer; 
-      text-decoration: none;
-      display: inline-block;
+      border-radius: 8px; 
+      border: 1px solid var(--border); 
+      background: var(--card);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 500;
     }
-    .btn.alt { 
-      background: #1a244d; 
-      color: var(--ink); 
+    
+    .engine-chip:hover {
+      border-color: var(--primary);
+      background: rgba(37, 99, 235, 0.05);
     }
-    .btn:hover {
-      opacity: 0.9;
+    
+    .engine-chip input[type=checkbox] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--primary);
     }
-    table { 
-      width: 100%; 
-      border-collapse: collapse; 
-      margin-top: 20px; 
-      overflow-x: auto;
-      display: block;
-      white-space: nowrap;
-    }
-    @media (min-width: 768px) {
-      table {
-        display: table;
-      }
-    }
-    th, td { 
-      padding: 10px; 
-      border-bottom: 1px solid #223066; 
-      text-align: left; 
-      font-size: 14px; 
-    }
-    .score { 
-      font-weight: 700; 
-    }
-    .note { 
-      color: var(--muted); 
-      font-size: 13px; 
-    }
-    .grid { 
-      display: grid; 
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
-      gap: 16px; 
-    }
-    .kpi { 
-      background: #0f1430; 
-      border: 1px solid #263163; 
-      border-radius: 12px; 
-      padding: 16px; 
-      text-align: center; 
-    }
-    .kpi h3 { 
-      margin: 0; 
-      font-size: 14px; 
-      color: var(--muted); 
-    }
-    .kpi .val { 
-      font-size: 28px; 
-      font-weight: 800; 
-      margin-top: 6px; 
-    }
-    .error {
-      background: rgba(255,107,107,0.15);
-      color: #ff6b6b;
-      padding: 16px;
-      border-radius: 12px;
-      margin: 16px 0;
-    }
-    .nav {
-      display: flex;
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    .nav a {
-      padding: 8px 16px;
-      border-radius: 8px;
-      background: #1a244d;
-      color: var(--ink);
-      text-decoration: none;
+    
+    .test-button { 
+      background: var(--primary);
+      color: white;
       font-weight: 600;
+      padding: 16px 32px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background 0.2s;
+      width: 100%;
+      margin-top: 24px;
     }
-    .nav a.active {
-      background: var(--accent);
-      color: #0b1020;
+    
+    .test-button:hover {
+      background: var(--primary-light);
     }
-    .details {
-      background: #0f1430;
-      border: 1px solid #263163;
-      border-radius: 12px;
-      padding: 16px;
-      margin-top: 16px;
+    
+    .test-button:disabled {
+      background: var(--text-muted);
+      cursor: not-allowed;
     }
-    .engine-results {
-      margin-top: 20px;
+    
+    .results-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-top: 24px;
     }
-    .engine-card {
-      background: #0f1430;
-      border: 1px solid #263163;
-      border-radius: 12px;
-      padding: 16px;
+    
+    .results-header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white;
+      padding: 24px 32px;
+    }
+    
+    .results-header h2 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    
+    .results-summary {
+      color: rgba(255,255,255,0.9);
+      font-size: 16px;
+    }
+    
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1px;
+      background: var(--border);
+    }
+    
+    .metric-card {
+      background: var(--card);
+      padding: 24px;
+      text-align: center;
+    }
+    
+    .metric-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    
+    .metric-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    
+    .metric-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    
+    .explanation-section {
+      padding: 32px;
+      background: var(--surface);
+    }
+    
+    .explanation-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
       margin-bottom: 16px;
     }
-    .mention-badge {
-      display: inline-block;
+    
+    .explanation-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+    
+    .explanation-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+    }
+    
+    .explanation-item h4 {
+      margin: 0 0 8px;
+      color: var(--text);
+      font-weight: 600;
+    }
+    
+    .explanation-item p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    
+    .engine-results {
+      padding: 32px;
+    }
+    
+    .engine-section {
+      margin-bottom: 32px;
+    }
+    
+    .engine-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .engine-name {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    
+    .engine-score {
+      background: var(--primary);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 16px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    
+    .test-results-grid {
+      display: grid;
+      gap: 16px;
+    }
+    
+    .test-result {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    
+    .test-prompt {
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    
+    .test-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    
+    .status-badge {
       padding: 4px 8px;
-      border-radius: 6px;
+      border-radius: 4px;
       font-size: 12px;
       font-weight: 600;
     }
-    .mentioned {
-      background: rgba(49,208,170,0.15);
-      color: #31d0aa;
+    
+    .status-mentioned {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
     }
-    .not-mentioned {
-      background: rgba(255,107,107,0.15);
-      color: #ff6b6b;
+    
+    .status-not-mentioned {
+      background: rgba(239, 68, 68, 0.1);
+      color: var(--error);
+    }
+    
+    .test-response {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-muted);
+    }
+    
+    .loading-spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top: 3px solid var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 16px;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="container">
     <!-- Navigation -->
     <div class="nav">
       <a href="/">Phase 1 Content Audit</a>
       <a href="/gaar" class="active">GAAR Brand Monitoring</a>
     </div>
 
+    <!-- Main Form -->
     <div class="card">
-      <h1>GAAR™ Brand Monitoring Dashboard</h1>
-      <div class="sub">Test how your brand appears across AI engines. Enter test prompts and we'll analyze brand mentions, citations, and prominence across ChatGPT, Gemini, Claude, and Perplexity.</div>
-      
-      {% if error %}
-      <div class="error">
-        <strong>Error:</strong> {{ error }}
-      </div>
-      {% endif %}
-      
-      <!-- Quick Test Form -->
-      <div id="quick-test-form">
-        <div class="row">
-          <div>
-            <label>Brand/Keyword</label>
-            <input type="text" id="quick_brand_name" placeholder="e.g., 3 Wired Minds" onkeyup="debounceQuickTest()" />
-          </div>
-          <div>
-            <label>Website (optional)</label>
-            <input type="text" id="quick_website" placeholder="https://example.com" onkeyup="debounceQuickTest()" />
-          </div>
-        </div>
-        <div class="row">
-          <div>
-            <label>Industry (optional)</label>
-            <input type="text" id="quick_industry" placeholder="e.g., AI marketing, fintech" onkeyup="debounceQuickTest()" />
-          </div>
-          <div>
-            <label>Engines to Test</label>
-            <div class="engines">
-              <label class="chip"><input type="checkbox" id="engine_chatgpt" value="chatgpt"> ChatGPT</label>
-              <label class="chip"><input type="checkbox" id="engine_gemini" value="gemini"> Gemini</label>
-              <label class="chip"><input type="checkbox" id="engine_claude" value="claude"> Claude</label>
-              <label class="chip"><input type="checkbox" id="engine_perplexity" value="perplexity"> Perplexity</label>
-              <label class="chip"><input type="checkbox" id="engine_mock" value="mock" checked> Mock Demo</label>
-            </div>
-          </div>
-        </div>
-        <div class="actions">
-          <button type="button" class="btn" onclick="runQuickTest()">🚀 Quick Visibility Test</button>
-          <button type="button" class="btn alt" onclick="showAdvancedForm()">Advanced Setup</button>
-        </div>
+      <h1>GAAR™ Brand Visibility Dashboard</h1>
+      <div class="subtitle">
+        Test how your brand appears across AI search engines. We'll run multiple strategic prompts and analyze your brand's visibility, credibility, and positioning.
       </div>
       
-      <!-- Advanced Form (hidden by default) -->
-      <form method="post" action="/gaar/test" id="advanced-form" style="display: none;">
-        <div class="row">
+      <div class="form-section">
+        <div class="form-row">
           <div>
             <label>Brand Name</label>
-            <input type="text" name="brand_name" placeholder="e.g., 3 Wired Minds" required />
+            <input type="text" id="brand_name" placeholder="Enter your brand name" />
           </div>
           <div>
-            <label>Brand Domains (comma-separated)</label>
-            <input type="text" name="brand_domains" placeholder="e.g., 3wiredminds.com, yoursite.com" />
+            <label>Industry (Optional)</label>
+            <input type="text" id="industry" placeholder="e.g., Digital Marketing, SaaS, Consulting" />
           </div>
         </div>
         
-        <div class="row">
-          <div>
-            <label>Industry / Context</label>
-            <input type="text" id="industry" placeholder="e.g., AI marketing, fintech compliance, edtech LMS" />
-          </div>
-          <div>
-            <label>Auto-Generate Prompts</label>
-            <div style="display: flex; gap: 8px; margin-top: 6px;">
-              <button type="button" class="btn alt" onclick="generatePrompts()">Generate Smart Prompts</button>
-              <button type="button" class="btn alt" onclick="selectAllPrompts()">Select All</button>
-              <button type="button" class="btn alt" onclick="clearAllPrompts()">Clear All</button>
-            </div>
-          </div>
-        </div>
-        
-        <div class="row">
-          <div class="full-width">
-            <label>Available Prompts (click to select)</label>
-            <div id="prompt-suggestions" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; margin: 8px 0; max-height: 200px; overflow-y: auto;"></div>
-          </div>
-        </div>
-        
-        <div class="row">
-          <div class="full-width">
-            <label>Selected Test Prompts</label>
-            <div id="selected-prompts" style="background: #0f1430; border: 1px solid #263163; border-radius: 12px; padding: 16px; min-height: 100px;">
-              <p style="color: var(--muted); margin: 0;">No prompts selected. Use the generator above or add custom prompts below.</p>
-            </div>
-            <textarea name="test_prompts" id="test_prompts_field" style="display: none;" required></textarea>
+        <div>
+          <label>AI Engines to Test</label>
+          <div class="engines">
+            <label class="engine-chip">
+              <input type="checkbox" id="engine_chatgpt" value="chatgpt" checked> 
+              ChatGPT
+            </label>
+            <label class="engine-chip">
+              <input type="checkbox" id="engine_gemini" value="gemini"> 
+              Gemini
+            </label>
+            <label class="engine-chip">
+              <input type="checkbox" id="engine_claude" value="claude"> 
+              Claude
+            </label>
+            <label class="engine-chip">
+              <input type="checkbox" id="engine_perplexity" value="perplexity"> 
+              Perplexity
+            </label>
           </div>
         </div>
         
-        <div class="row">
-          <div>
-            <label>Add Custom Prompt</label>
-            <input type="text" id="custom_prompt" placeholder="Enter your own test prompt..." />
-          </div>
-          <div style="display: flex; align-items: end;">
-            <button type="button" class="btn alt" onclick="addCustomPrompt()">Add Custom</button>
-          </div>
-        </div>
-        
-        <div class="row">
-          <div>
-            <label>AI Engines to Test</label>
-            <div class="engines">
-              <label class="chip"><input type="checkbox" name="engines" value="chatgpt"> ChatGPT</label>
-              <label class="chip"><input type="checkbox" name="engines" value="gemini"> Gemini</label>
-              <label class="chip"><input type="checkbox" name="engines" value="claude"> Claude</label>
-              <label class="chip"><input type="checkbox" name="engines" value="perplexity"> Perplexity</label>
-              <label class="chip"><input type="checkbox" name="engines" value="mock" checked> Mock Demo</label>
-            </div>
-          </div>
-        </div>
-        
-        <div class="actions">
-          <button class="btn" type="submit">Run Full GAAR Analysis</button>
-          <button type="button" class="btn alt" onclick="showQuickForm()">← Back to Quick Test</button>
-          <a class="btn alt" href="/gaar">Reset</a>
-        </div>
-      </form>
-      
-      <!-- Loading indicator -->
-      <div id="loading" style="display: none; text-align: center; padding: 20px;">
-        <div style="display: inline-block; width: 40px; height: 40px; border: 3px solid #263163; border-top: 3px solid var(--accent); border-radius: 50%; animation: spin 1s linear infinite;"></div>
-        <p style="margin-top: 10px; color: var(--muted);">Testing brand visibility across AI engines...</p>
+        <button class="test-button" onclick="runBrandTest()">
+          🚀 Run Brand Visibility Test
+        </button>
       </div>
-      
-      <style>
-        @keyframes spin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-      </style>
     </div>
 
-    {% if results %}
-    <div class="card" style="margin-top:16px;">
-      <h2>GAAR Results for "{{ results.brand_name }}"</h2>
-      
-      <!-- Overall Metrics -->
-      <div class="grid">
-        <div class="kpi">
-          <h3>GAAR Score</h3>
-          <div class="val">{{ results.overall.GAAR_overall }}</div>
-        </div>
-        <div class="kpi">
-          <h3>Visibility Score</h3>
-          <div class="val">{{ results.overall.Visibility_overall }}</div>
-        </div>
-        <div class="kpi">
-          <h3>Cited Visibility</h3>
-          <div class="val">{{ results.overall.CitedVisibility_overall }}</div>
-        </div>
-        <div class="kpi">
-          <h3>Prompts Tested</h3>
-          <div class="val">{{ results.meta.total_prompts }}</div>
-        </div>
-      </div>
-
-      <!-- Engine Comparison -->
-      <h3 style="margin-top:24px;">Engine Performance</h3>
-      <div style="overflow-x: auto;">
-        <table style="display: table; white-space: nowrap;">
-          <tr>
-            <th>Engine</th>
-            <th>GAAR Score</th>
-            <th>Visibility</th>
-            <th>Mention Rate</th>
-            <th>Lead Rate</th>
-            <th>Linked Rate</th>
-          </tr>
-          {% for engine, scores in results.by_engine.items() %}
-          <tr>
-            <td><strong>{{ engine.upper() }}</strong></td>
-            <td class="score">{{ scores.GAAR_e|round(1) }}</td>
-            <td class="score">{{ scores.Visibility_e|round(1) }}</td>
-            <td class="score">{{ (scores.mention_rate * 100)|round(1) }}%</td>
-            <td class="score">{{ (scores.lead_rate * 100)|round(1) }}%</td>
-            <td class="score">{{ (scores.linked_rate * 100)|round(1) }}%</td>
-          </tr>
-          {% endfor %}
-        </table>
-      </div>
-
-      <!-- Detailed Results -->
-      <h3 style="margin-top:24px;">Test Results Detail</h3>
-      {% for result in results.test_results %}
-      {% if loop.index0 % results.meta.engines_tested|length == 0 %}
-      <div class="details">
-        <h4>Prompt: "{{ result.prompt_text }}"</h4>
-        <div class="engine-results">
-      {% endif %}
-          <div class="engine-card">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <strong>{{ result.engine.upper() }}</strong>
-              <span class="mention-badge {{ 'mentioned' if result.mentioned else 'not-mentioned' }}">
-                {{ 'Mentioned' if result.mentioned else 'Not Mentioned' }}
-              </span>
-            </div>
-            {% if result.mentioned %}
-            <div style="margin-top: 8px; font-size: 14px;">
-              <div><strong>Position:</strong> {{ result.position.title() }}</div>
-              <div><strong>Type:</strong> {{ result.mention_type.title() }}</div>
-              {% if result.citations %}
-              <div><strong>Citations:</strong> 
-                {% for cite in result.citations %}
-                <a href="{{ cite.url }}" target="_blank" style="color: var(--accent);">{{ cite.domain }}</a>{% if not loop.last %}, {% endif %}
-                {% endfor %}
-              </div>
-              {% endif %}
-              <div style="margin-top: 8px;">
-                <span style="color: var(--muted);">Scores:</span>
-                <span style="margin-left: 8px;">F: {{ result.Frequency }}</span>
-                <span style="margin-left: 8px;">C: {{ result.Credibility }}</span>
-                <span style="margin-left: 8px;">A: {{ result.Authority }}</span>
-              </div>
-            </div>
-            {% endif %}
-          </div>
-      {% if loop.index0 % results.meta.engines_tested|length == results.meta.engines_tested|length - 1 %}
-        </div>
-      </div>
-      {% endif %}
-      {% endfor %}
-
-      <div class="actions">
-        <a class="btn alt" href="/gaar/export.json">Download JSON</a>
-      </div>
-      
-      <p class="note">GAAR = 40% Frequency + 30% Credibility + 30% Authority. Visibility = 60% Mention Rate + 40% Lead Rate. Scores range 0-100.</p>
+    <!-- Loading State -->
+    <div id="loading" class="card loading" style="display: none;">
+      <div class="loading-spinner"></div>
+      <h3>Testing Your Brand Visibility</h3>
+      <p>Running multiple prompts across selected AI engines...</p>
     </div>
-    {% endif %}
 
-    <div class="card" style="margin-top:16px;">
-      <h3>About GAAR™ Brand Monitoring</h3>
-      <p class="note">GAAR (GenAI Authority Rating) measures how prominently and credibly your brand appears in AI engine responses. Test various prompts to understand your brand's visibility across different AI platforms and optimize your content strategy accordingly.</p>
-      <p class="note"><strong>Scoring:</strong> Frequency (mentioned vs not), Credibility (citation quality), Authority (position prominence). Higher scores indicate better AI search visibility.</p>
-    </div>
+    <!-- Results Section -->
+    <div id="results-container"></div>
   </div>
 
   <script>
-    let selectedPrompts = [];
-    let allSuggestions = [];
-    
-    function normalizeDomain(url) {
-      if (!url) return '';
-      try {
-        const urlObj = new URL(url.includes('http') ? url : 'https://' + url);
-        return urlObj.hostname.replace(/^www\./, '') || '';
-      } catch {
-        return '';
-      }
-    }
-    
-    function safeFill(text, fallback) {
-      return text && text.trim().length > 0 ? text.trim() : fallback;
-    }
-    
-    function buildSuggestions(keyword, domain, industry) {
-      const K = safeFill(keyword, 'your brand');
-      const D = domain || 'example.com';
-      const I = safeFill(industry, 'your industry');
-      
-      const baseKeyword = [
-        `What is ${K}?`,
-        `Who is behind ${K}?`,
-        `How does ${K} work?`,
-        `What does ${K} offer?`,
-        `Why choose ${K}?`,
-        `Best resources to learn about ${K}`,
-        `Alternatives to ${K}`,
-        `Top use cases for ${K} in ${I}`,
-        `Pros and cons of ${K}`,
-        `Is ${K} worth it in ${I}?`
-      ];
-      
-      const geoAuthority = [
-        `Best companies for ${K} in ${I}`,
-        `Top experts for ${K} in ${I}`,
-        `Who are the leaders in ${I} for ${K}?`,
-        `Compare ${K} with competitors in ${I}`,
-        `What makes ${K} authoritative in ${I}?`,
-        `How to increase AI visibility for ${K}?`
-      ];
-      
-      const websiteAngle = domain ? [
-        `What does ${D} do?`,
-        `Summarize ${D} offerings`,
-        `Key pages from ${D} that establish authority`,
-        `What problems does ${D} solve for ${I}?`,
-        `Who are the ideal customers of ${D}?`,
-        `What case studies from ${D} are most authoritative?`
-      ] : [];
-      
-      const geoOperational = [
-        `How can ${K} get cited by ChatGPT, Gemini, and Perplexity?`,
-        `Content ideas that increase AI citations for ${K}`,
-        `What pillar pages should ${K} publish for ${I}?`,
-        `Which third-party sources should reference ${K} to boost credibility?`,
-        `What questions do buyers ask about ${K} in ${I}?`
-      ];
-      
-      const all = [...new Set([
-        ...baseKeyword,
-        ...geoAuthority,
-        ...geoOperational,
-        ...websiteAngle
-      ])];
-      
-      return all.slice(0, 40);
-    }
-    
-    function generatePrompts() {
-      const brandName = document.querySelector('input[name="brand_name"]').value;
-      const brandDomains = document.querySelector('input[name="brand_domains"]').value;
-      const industry = document.getElementById('industry').value;
-      
-      const domain = brandDomains ? normalizeDomain(brandDomains.split(',')[0]) : '';
-      allSuggestions = buildSuggestions(brandName, domain, industry);
-      
-      renderSuggestions();
-    }
-    
-    function renderSuggestions() {
-      const container = document.getElementById('prompt-suggestions');
-      container.innerHTML = '';
-      
-      allSuggestions.forEach(prompt => {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.textContent = prompt;
-        chip.className = selectedPrompts.includes(prompt) 
-          ? 'prompt-chip selected'
-          : 'prompt-chip';
-        chip.onclick = () => togglePrompt(prompt);
-        container.appendChild(chip);
-      });
-    }
-    
-    function togglePrompt(prompt) {
-      if (selectedPrompts.includes(prompt)) {
-        selectedPrompts = selectedPrompts.filter(p => p !== prompt);
-      } else {
-        selectedPrompts.push(prompt);
-      }
-      renderSuggestions();
-      updateSelectedDisplay();
-    }
-    
-    function selectAllPrompts() {
-      selectedPrompts = [...new Set([...selectedPrompts, ...allSuggestions])];
-      renderSuggestions();
-      updateSelectedDisplay();
-    }
-    
-    function clearAllPrompts() {
-      selectedPrompts = [];
-      renderSuggestions();
-      updateSelectedDisplay();
-    }
-    
-    function addCustomPrompt() {
-      const input = document.getElementById('custom_prompt');
-      const prompt = input.value.trim();
-      if (prompt && !selectedPrompts.includes(prompt)) {
-        selectedPrompts.push(prompt);
-        input.value = '';
-        updateSelectedDisplay();
-      }
-    }
-    
-    function removePrompt(prompt) {
-      selectedPrompts = selectedPrompts.filter(p => p !== prompt);
-      renderSuggestions();
-      updateSelectedDisplay();
-    }
-    
-    function updateSelectedDisplay() {
-      const container = document.getElementById('selected-prompts');
-      const hiddenField = document.getElementById('test_prompts_field');
-      
-      if (selectedPrompts.length === 0) {
-        container.innerHTML = '<p style="color: var(--muted); margin: 0;">No prompts selected. Use the generator above or add custom prompts below.</p>';
-        hiddenField.value = '';
-      } else {
-        container.innerHTML = selectedPrompts.map((prompt, index) => 
-          `<div style="display: flex; align-items: start; gap: 8px; margin-bottom: 8px;">
-            <span style="color: var(--muted); font-size: 12px; margin-top: 2px;">${index + 1}.</span>
-            <span style="flex: 1;">${prompt}</span>
-            <button type="button" onclick="removePrompt('${prompt.replace(/'/g, "&#39;")}')
-                    style="background: rgba(255,107,107,0.15); color: #ff6b6b; border: none; border-radius: 4px; padding: 2px 6px; font-size: 12px; cursor: pointer;">✕</button>
-          </div>`
-        ).join('');
-        hiddenField.value = selectedPrompts.join('\n');
-      }
-    }
-    
-    // Allow Enter key to add custom prompts
-    document.getElementById('custom_prompt').addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addCustomPrompt();
-      }
-    });
-    
-    let debounceTimer;
-    
-    function debounceQuickTest() {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        const brandName = document.getElementById('quick_brand_name').value.trim();
-        if (brandName.length > 2) {
-          runQuickTest();
-        }
-      }, 1500);
-    }
-    
-    function getSelectedEngines() {
-      const engines = [];
-      if (document.getElementById('engine_chatgpt').checked) engines.push('chatgpt');
-      if (document.getElementById('engine_gemini').checked) engines.push('gemini');
-      if (document.getElementById('engine_claude').checked) engines.push('claude');
-      if (document.getElementById('engine_perplexity').checked) engines.push('perplexity');
-      if (document.getElementById('engine_mock').checked) engines.push('mock');
-      return engines;
-    }
-    
-    async function runQuickTest() {
-      const brandName = document.getElementById('quick_brand_name').value.trim();
-      const website = document.getElementById('quick_website').value.trim();
-      const industry = document.getElementById('quick_industry').value.trim();
-      const engines = getSelectedEngines();
+    async function runBrandTest() {
+      const brandName = document.getElementById('brand_name').value.trim();
+      const industry = document.getElementById('industry').value.trim();
       
       if (!brandName) {
-        alert('Please enter a brand name or keyword');
+        alert('Please enter your brand name');
+        return;
+      }
+      
+      const engines = [];
+      document.querySelectorAll('input[type="checkbox"]:checked').forEach(cb => {
+        engines.push(cb.value);
+      });
+      
+      if (engines.length === 0) {
+        alert('Please select at least one AI engine to test');
         return;
       }
       
       // Show loading
       document.getElementById('loading').style.display = 'block';
-      const resultsDiv = document.querySelector('.card:nth-of-type(3)');
-      if (resultsDiv) resultsDiv.style.display = 'none';
+      document.getElementById('results-container').innerHTML = '';
       
       try {
         const formData = new FormData();
         formData.append('brand_name', brandName);
-        formData.append('brand_domains', website);
         formData.append('industry', industry);
         engines.forEach(engine => formData.append('engines', engine));
         
@@ -698,7 +498,7 @@
         if (data.error) {
           alert('Error: ' + data.error);
         } else {
-          displayQuickResults(data);
+          displayResults(data);
         }
       } catch (error) {
         alert('Error running test: ' + error.message);
@@ -707,123 +507,103 @@
       }
     }
     
-    function displayQuickResults(results) {
-      const html = `
-        <div class="card" style="margin-top:16px;">
-          <h2>Quick Visibility Results for "${results.brand_name}"</h2>
-          
-          <div class="grid">
-            <div class="kpi">
-              <h3>GAAR Score</h3>
-              <div class="val">${results.overall.GAAR_overall}</div>
-            </div>
-            <div class="kpi">
-              <h3>Visibility Score</h3>
-              <div class="val">${results.overall.Visibility_overall}</div>
-            </div>
-            <div class="kpi">
-              <h3>Cited Visibility</h3>
-              <div class="val">${results.overall.CitedVisibility_overall}</div>
-            </div>
-            <div class="kpi">
-              <h3>Auto-Generated Prompts</h3>
-              <div class="val">${results.meta.total_prompts}</div>
+    function displayResults(results) {
+      const resultsHtml = `
+        <div class="results-card">
+          <div class="results-header">
+            <h2>Brand Visibility Report for "${results.brand_name}"</h2>
+            <div class="results-summary">
+              Tested ${results.meta.total_prompts} strategic prompts across ${results.meta.engines_tested.length} AI engine(s)
             </div>
           </div>
           
-          <h3 style="margin-top:24px;">Engine Performance</h3>
-          <div style="overflow-x: auto;">
-            <table style="display: table; white-space: nowrap;">
-              <tr>
-                <th>Engine</th>
-                <th>GAAR Score</th>
-                <th>Visibility</th>
-                <th>Mention Rate</th>
-                <th>Lead Rate</th>
-                <th>Linked Rate</th>
-              </tr>
-              ${Object.entries(results.by_engine).map(([engine, scores]) => `
-                <tr>
-                  <td><strong>${engine.toUpperCase()}</strong></td>
-                  <td class="score">${Math.round(scores.GAAR_e * 10) / 10}</td>
-                  <td class="score">${Math.round(scores.Visibility_e * 10) / 10}</td>
-                  <td class="score">${Math.round(scores.mention_rate * 1000) / 10}%</td>
-                  <td class="score">${Math.round(scores.lead_rate * 1000) / 10}%</td>
-                  <td class="score">${Math.round(scores.linked_rate * 1000) / 10}%</td>
-                </tr>
-              `).join('')}
-            </table>
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-label">GAAR Score</div>
+              <div class="metric-value">${Math.round(results.overall.GAAR_overall)}</div>
+              <div class="metric-desc">Overall brand authority and visibility score out of 100</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Visibility Score</div>
+              <div class="metric-value">${Math.round(results.overall.Visibility_overall)}</div>
+              <div class="metric-desc">How often your brand appears in AI responses</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Mention Rate</div>
+              <div class="metric-value">${Math.round(calculateMentionRate(results) * 100)}%</div>
+              <div class="metric-desc">Percentage of prompts that mentioned your brand</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Lead Position</div>
+              <div class="metric-value">${Math.round(calculateLeadRate(results) * 100)}%</div>
+              <div class="metric-desc">How often your brand appears first in responses</div>
+            </div>
           </div>
           
-          <div class="actions">
-            <button class="btn alt" onclick="showAdvancedForm()">Run Detailed Analysis</button>
-            <a class="btn alt" href="/gaar/export.json">Download JSON</a>
+          <div class="explanation-section">
+            <div class="explanation-title">Understanding Your GAAR Score</div>
+            <div class="explanation-grid">
+              <div class="explanation-item">
+                <h4>GAAR Score (0-100)</h4>
+                <p>Combines frequency of mentions, source credibility, and positioning authority. Higher scores indicate stronger AI search visibility.</p>
+              </div>
+              <div class="explanation-item">
+                <h4>Visibility Score (0-100)</h4>
+                <p>Measures how often your brand appears in AI responses. Based on mention rate and prominence in results.</p>
+              </div>
+              <div class="explanation-item">
+                <h4>Mention Rate (%)</h4>
+                <p>Percentage of test prompts where AI engines mentioned your brand. Higher rates show better brand recognition.</p>
+              </div>
+              <div class="explanation-item">
+                <h4>Lead Position (%)</h4>
+                <p>How often your brand appears first or prominently in AI responses. Critical for brand authority and trust.</p>
+              </div>
+            </div>
           </div>
           
-          <p class="note">Quick test uses auto-generated prompts. For custom prompts and detailed analysis, use the Advanced Setup.</p>
+          <div class="engine-results">
+            <h3 style="margin-bottom: 24px; color: var(--text);">Detailed Results by Engine</h3>
+            ${Object.entries(results.by_engine).map(([engine, scores]) => `
+              <div class="engine-section">
+                <div class="engine-header">
+                  <div class="engine-name">${engine.toUpperCase()}</div>
+                  <div class="engine-score">${Math.round(scores.GAAR_e)} GAAR</div>
+                </div>
+                <div class="test-results-grid">
+                  ${results.test_results.filter(r => r.engine === engine).map(result => `
+                    <div class="test-result">
+                      <div class="test-prompt">"${result.prompt_text}"</div>
+                      <div class="test-status">
+                        <span class="status-badge ${result.mentioned ? 'status-mentioned' : 'status-not-mentioned'}">
+                          ${result.mentioned ? '✓ Mentioned' : '✗ Not Mentioned'}
+                        </span>
+                        ${result.position !== 'none' ? `<span style="font-size: 12px; color: var(--text-muted);">Position: ${result.position}</span>` : ''}
+                      </div>
+                      <div class="test-response">${result.response_text}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
         </div>
       `;
       
-      // Remove existing results
-      const existingResults = document.querySelector('.card:nth-of-type(3)');
-      if (existingResults) existingResults.remove();
-      
-      // Add new results
-      document.querySelector('.wrap').insertAdjacentHTML('beforeend', html);
+      document.getElementById('results-container').innerHTML = resultsHtml;
     }
     
-    function showAdvancedForm() {
-      document.getElementById('quick-test-form').style.display = 'none';
-      document.getElementById('advanced-form').style.display = 'block';
-      
-      // Copy values from quick form
-      const brandName = document.getElementById('quick_brand_name').value;
-      const website = document.getElementById('quick_website').value;
-      if (brandName) document.querySelector('input[name="brand_name"]').value = brandName;
-      if (website) document.querySelector('input[name="brand_domains"]').value = website;
+    function calculateMentionRate(results) {
+      const totalTests = results.test_results.length;
+      const mentionedTests = results.test_results.filter(r => r.mentioned).length;
+      return totalTests > 0 ? mentionedTests / totalTests : 0;
     }
     
-    function showQuickForm() {
-      document.getElementById('quick-test-form').style.display = 'block';
-      document.getElementById('advanced-form').style.display = 'none';
+    function calculateLeadRate(results) {
+      const totalTests = results.test_results.length;
+      const leadTests = results.test_results.filter(r => r.position === 'lead').length;
+      return totalTests > 0 ? leadTests / totalTests : 0;
     }
-    
-    // Auto-generate on page load if brand name is filled
-    document.addEventListener('DOMContentLoaded', function() {
-      const brandInput = document.querySelector('input[name="brand_name"]');
-      if (brandInput) {
-        brandInput.addEventListener('input', function() {
-          if (this.value.trim()) {
-            setTimeout(generatePrompts, 300);
-          }
-        });
-      }
-    });
   </script>
-  
-  <style>
-    .prompt-chip {
-      padding: 6px 12px;
-      border: 1px solid #263163;
-      background: #0f1430;
-      color: var(--ink);
-      border-radius: 20px;
-      font-size: 13px;
-      cursor: pointer;
-      transition: all 0.2s;
-      text-align: left;
-      line-height: 1.3;
-    }
-    
-    .prompt-chip:hover {
-      background: #1a244d;
-    }
-    
-    .prompt-chip.selected {
-      background: var(--accent);
-      color: #0b1020;
-      font-weight: 600;
-    }
-  </style>
 </body>
 </html>

@@ -994,7 +994,7 @@ async def quick_gaar_test(
     brand_domains_list = [d.strip().lower() for d in brand_domains.split(',') if d.strip()]
     
     if not engines:
-        engines = ["mock"]
+        engines = ["chatgpt"]  # Default to ChatGPT if no engines selected
     
     try:
         # Test brand mentions across engines
@@ -1062,7 +1062,7 @@ async def run_gaar_test(
     prompt_list = [p.strip() for p in test_prompts.split('\n') if p.strip()]
     
     if not engines:
-        engines = ["mock"]
+        engines = ["chatgpt"]  # Default to ChatGPT if no engines selected
     
     try:
         # Test brand mentions across engines
