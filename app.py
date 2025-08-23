@@ -941,8 +941,8 @@ async def test_brand_mentions(brand_name, test_prompts, engines, brand_domains):
 
 @app.get("/gaar", response_class=HTMLResponse)
 async def gaar_dashboard(request: Request):
-    """GAAR Brand Monitoring Dashboard"""
-    return templates.TemplateResponse("gaar.html", {"request": request, "results": None})
+    """Redirect GAAR to main page"""
+    return RedirectResponse(url="/", status_code=302)
 
 def generate_default_prompts(brand_name, brand_domains, industry=""):
     """Generate default prompts for quick visibility testing"""
