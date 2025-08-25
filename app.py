@@ -125,43 +125,6 @@ INDEX_HTML = """
       margin: 0 auto;
     }
     
-    .section-tabs {
-      display: flex;
-      gap: 2px;
-      margin-bottom: 32px;
-      background: var(--card);
-      border-radius: 12px;
-      padding: 4px;
-      border: 1px solid var(--border);
-    }
-    
-    .section-tab {
-      flex: 1;
-      padding: 16px 20px;
-      border-radius: 8px;
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s;
-      text-align: center;
-      font-size: 16px;
-    }
-    
-    .section-tab.active {
-      background: var(--primary);
-      color: white;
-      font-weight: 600;
-    }
-    
-    .section {
-      display: none;
-    }
-    
-    .section.active {
-      display: block;
-    }
     
     .card { 
       background: var(--card);
@@ -379,144 +342,50 @@ INDEX_HTML = """
       </div>
     </div>
 
-    <!-- Section Tabs -->
-    <div class="section-tabs">
-      <button class="section-tab active" onclick="showSection('content-audit')">
-        Phase 1 Content Audit
-      </button>
-      <button class="section-tab" onclick="showSection('brand-monitoring')">
-        Brand Monitoring
-      </button>
-    </div>
-
-    <!-- Content Audit Section -->
-    <div id="content-audit" class="section active">
-      <div class="card">
-        <h2>Phase 1 Content Audit</h2>
-        <div style="color: var(--text-muted); margin-bottom: 24px;">
-          Enter a target keyword and/or website. We'll crawl pages, run GAAR Phase 1 analysis, and compute your AI Search Visibility Score.
-        </div>
-        
-        <form method="post" action="/audit">
-          <div class="form-section">
-            <div class="form-row">
-              <div>
-                <label>Target Keyword</label>
-                <input type="text" name="keyword" placeholder="e.g., best running shoes for flat feet" />
-              </div>
-              <div>
-                <label>Website URL (optional)</label>
-                <input type="text" name="url" placeholder="https://example.com" />
-              </div>
-            </div>
-            <div class="form-row">
-              <div>
-                <label>Max pages to crawl</label>
-                <input type="number" name="max_pages" min="1" max="15" value="3" />
-              </div>
-              <div>
-                <label>LLM Providers</label>
-                <div class="providers">
-                  <label class="chip"><input type="checkbox" name="providers" value="openai" checked> OpenAI</label>
-                  <label class="chip"><input type="checkbox" name="providers" value="anthropic"> Anthropic</label>
-                  <label class="chip"><input type="checkbox" name="providers" value="google"> Google</label>
-                </div>
-              </div>
-            </div>
-            <div class="actions">
-              <button class="btn" type="submit">🔍 Run Content Audit</button>
-              <button class="btn alt" type="button" onclick="this.form.reset()">Reset</button>
-            </div>
-          </div>
-        </form>
+    <!-- Combined Analysis Form -->
+    <div class="card">
+      <h2>Complete GAAR™ Analysis</h2>
+      <div style="color: var(--text-muted); margin-bottom: 24px;">
+        Run both Phase 1 Content Audit and Brand Monitoring together. Enter your details below and we'll provide comprehensive AI search visibility analysis.
       </div>
-
-      {% if results %}
-      <div class="results-card">
-        <div class="results-header">
-          <h2>Content Audit Results</h2>
-        </div>
-        
-        <div style="padding: 32px;">
-          <div class="metrics-grid">
-            <div class="metric-card">
-              <div class="metric-label">Overall Score</div>
-              <div class="metric-value">{{ results.overall_score }}</div>
-            </div>
-            <div class="metric-card">
-              <div class="metric-label">Pages Audited</div>
-              <div class="metric-value">{{ results.meta.pages_audited }}</div>
-            </div>
-            <div class="metric-card">
-              <div class="metric-label">Providers</div>
-              <div class="metric-value">{{ results.meta.providers|length }}</div>
-            </div>
-          </div>
-
-          <h3>Provider Comparison</h3>
-          <table>
-            <tr>
-              <th>Provider</th>
-              <th>GAAR (G)</th>
-              <th>GAAR (A)</th>
-              <th>GAAR (A2)</th>
-              <th>GAAR (R)</th>
-              <th>Answerability</th>
-              <th>Snippet Readiness</th>
-              <th>FAQ/PAA Coverage</th>
-              <th>Schema/Structure</th>
-              <th>Technical Hygiene</th>
-              <th><strong>Total</strong></th>
-            </tr>
-            {% for row in results.provider_rows %}
-            <tr>
-              <td>{{ row.name }}</td>
-              <td class="score">{{ row.G }}</td>
-              <td class="score">{{ row.A }}</td>
-              <td class="score">{{ row.A2 }}</td>
-              <td class="score">{{ row.R }}</td>
-              <td>{{ row.answerability }}</td>
-              <td>{{ row.snippet }}</td>
-              <td>{{ row.faq }}</td>
-              <td>{{ row.schema }}</td>
-              <td>{{ row.tech }}</td>
-              <td class="score">{{ row.total }}</td>
-            </tr>
-            {% endfor %}
-          </table>
-
-          <div class="actions">
-            <a class="btn alt" href="/export.json">Download JSON</a>
-            <a class="btn alt" href="/export.csv">Download CSV</a>
-          </div>
-          <p class="note">Scoring is 0–100 per metric. Overall = weighted blend of GAAR and AI Visibility dimensions.</p>
-        </div>
-      </div>
-      {% endif %}
-
-      <div class="about-section">
-        <h3>About GAAR™ Phase 1</h3>
-        <p class="note">Phase 1 focuses on on-page content readiness and credibility signals necessary for generative engines to extract high‑quality answers. Dimensions include Governance (G), Authority/Expertise (A), Accuracy & Evidence (A2), and Readiness/Structure (R), along with AI‑oriented metrics like Answerability and Snippet/PAA readiness.</p>
-      </div>
-    </div>
-
-    <!-- Brand Monitoring Section -->
-    <div id="brand-monitoring" class="section">
-      <div class="card">
-        <h2>Brand Monitoring</h2>
-        <div style="color: var(--text-muted); margin-bottom: 24px;">
-          Test how your brand appears across AI search engines. We'll run multiple strategic prompts and analyze your brand's visibility, credibility, and positioning.
-        </div>
-        
+      
+      <form method="post" action="/combined-analysis">
         <div class="form-section">
+          <h3 style="margin-bottom: 16px; color: var(--text);">Content Analysis</h3>
+          <div class="form-row">
+            <div>
+              <label>Target Keyword</label>
+              <input type="text" name="keyword" placeholder="e.g., best running shoes for flat feet" />
+            </div>
+            <div>
+              <label>Website URL (optional)</label>
+              <input type="text" name="url" placeholder="https://example.com" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label>Max pages to crawl</label>
+              <input type="number" name="max_pages" min="1" max="15" value="3" />
+            </div>
+            <div>
+              <label>LLM Providers</label>
+              <div class="providers">
+                <label class="chip"><input type="checkbox" name="providers" value="openai" checked> OpenAI</label>
+                <label class="chip"><input type="checkbox" name="providers" value="anthropic"> Anthropic</label>
+                <label class="chip"><input type="checkbox" name="providers" value="google"> Google</label>
+              </div>
+            </div>
+          </div>
+          
+          <h3 style="margin: 24px 0 16px; color: var(--text);">Brand Monitoring</h3>
           <div class="form-row">
             <div>
               <label>Brand Name</label>
-              <input type="text" id="brand_name" placeholder="Enter your brand name" />
+              <input type="text" name="brand_name" placeholder="Enter your brand name" />
             </div>
             <div>
               <label>Industry (Optional)</label>
-              <input type="text" id="industry" placeholder="e.g., Digital Marketing, SaaS, Consulting" />
+              <input type="text" name="industry" placeholder="e.g., Digital Marketing, SaaS, Consulting" />
             </div>
           </div>
           
@@ -524,96 +393,149 @@ INDEX_HTML = """
             <label>AI Engines to Test</label>
             <div class="providers">
               <label class="chip">
-                <input type="checkbox" id="engine_chatgpt" value="chatgpt" checked> 
+                <input type="checkbox" name="engines" value="chatgpt" checked> 
                 ChatGPT
               </label>
               <label class="chip">
-                <input type="checkbox" id="engine_gemini" value="gemini"> 
+                <input type="checkbox" name="engines" value="gemini"> 
                 Gemini
               </label>
               <label class="chip">
-                <input type="checkbox" id="engine_claude" value="claude"> 
+                <input type="checkbox" name="engines" value="claude"> 
                 Claude
               </label>
               <label class="chip">
-                <input type="checkbox" id="engine_perplexity" value="perplexity"> 
+                <input type="checkbox" name="engines" value="perplexity"> 
                 Perplexity
               </label>
             </div>
           </div>
           
-          <button class="btn" onclick="runBrandTest()">
-            🚀 Run Brand Visibility Test
-          </button>
+          <div class="actions">
+            <button class="btn" type="submit">🚀 Run Complete Analysis</button>
+            <button class="btn alt" type="button" onclick="this.form.reset()">Reset</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    {% if results %}
+    <div class="results-card">
+      <div class="results-header">
+        <h2>Complete GAAR™ Analysis Results</h2>
+      </div>
+      
+      <div style="padding: 32px;">
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Content Score</div>
+            <div class="metric-value">{{ results.content_score if results.content_score else 'N/A' }}</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Brand GAAR Score</div>
+            <div class="metric-value">{{ results.brand_gaar_score if results.brand_gaar_score else 'N/A' }}</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Overall Visibility</div>
+            <div class="metric-value">{{ results.overall_score }}</div>
+          </div>
+        </div>
+
+        {% if results.content_results %}
+        <h3>Content Audit Results</h3>
+        <table>
+          <tr>
+            <th>Provider</th>
+            <th>GAAR (G)</th>
+            <th>GAAR (A)</th>
+            <th>GAAR (A2)</th>
+            <th>GAAR (R)</th>
+            <th>Answerability</th>
+            <th>Snippet Readiness</th>
+            <th>FAQ/PAA Coverage</th>
+            <th>Schema/Structure</th>
+            <th>Technical Hygiene</th>
+            <th><strong>Total</strong></th>
+          </tr>
+          {% for row in results.content_results.provider_rows %}
+          <tr>
+            <td>{{ row.name }}</td>
+            <td class="score">{{ row.G }}</td>
+            <td class="score">{{ row.A }}</td>
+            <td class="score">{{ row.A2 }}</td>
+            <td class="score">{{ row.R }}</td>
+            <td>{{ row.answerability }}</td>
+            <td>{{ row.snippet }}</td>
+            <td>{{ row.faq }}</td>
+            <td>{{ row.schema }}</td>
+            <td>{{ row.tech }}</td>
+            <td class="score">{{ row.total }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+        {% endif %}
+
+        {% if results.brand_results %}
+        <h3>Brand Monitoring Results</h3>
+        <div style="background: var(--surface); border-radius: 12px; padding: 24px; margin: 24px 0;">
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-label">Mention Rate</div>
+              <div class="metric-value">{{ (results.brand_results.mention_rate * 100)|round }}%</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Lead Position</div>
+              <div class="metric-value">{{ (results.brand_results.lead_rate * 100)|round }}%</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Tests Run</div>
+              <div class="metric-value">{{ results.brand_results.total_tests }}</div>
+            </div>
+          </div>
+        </div>
+        
+        {% for engine, tests in results.brand_results.by_engine.items() %}
+        <div style="margin-bottom: 24px; background: var(--surface); border-radius: 8px; overflow: hidden;">
+          <div style="background: var(--primary); color: white; padding: 16px; display: flex; align-items: center; gap: 12px;">
+            <div style="font-size: 18px; font-weight: 700;">{{ engine.upper() }}</div>
+            <div style="background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 16px; font-weight: 600; font-size: 14px;">{{ tests.score|round }} GAAR</div>
+          </div>
+          <div style="padding: 16px;">
+            {% for test in tests.results %}
+            <div style="background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 12px;">
+              <div style="font-weight: 600; margin-bottom: 8px;">"{{ test.prompt }}"</div>
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                <span style="padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; {{ 'background: rgba(16, 185, 129, 0.1); color: var(--success);' if test.mentioned else 'background: rgba(239, 68, 68, 0.1); color: var(--error);' }}">
+                  {{ '✓ Mentioned' if test.mentioned else '✗ Not Mentioned' }}
+                </span>
+                {% if test.position != 'none' %}
+                <span style="font-size: 12px; color: var(--text-muted);">Position: {{ test.position }}</span>
+                {% endif %}
+              </div>
+              <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 12px; font-size: 14px; color: var(--text-muted); max-height: 100px; overflow-y: auto;">{{ test.response }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+        <div class="actions">
+          <a class="btn alt" href="/export.json">Download JSON</a>
+          <a class="btn alt" href="/export.csv">Download CSV</a>
         </div>
       </div>
+    </div>
+    {% endif %}
 
-      <!-- Results Section -->
-      <div id="results-container"></div>
+    <div class="about-section">
+      <h3>About GAAR™ Complete Analysis</h3>
+      <p class="note">This unified analysis combines Phase 1 content audit (focusing on on-page content readiness and credibility signals) with brand monitoring across AI engines. Get comprehensive insights into both your content optimization and brand visibility in one report.</p>
     </div>
   </div>
 
   <script>
-    function showSection(sectionId) {
-      document.querySelectorAll('.section').forEach(section => {
-        section.classList.remove('active');
-      });
-      
-      document.querySelectorAll('.section-tab').forEach(tab => {
-        tab.classList.remove('active');
-      });
-      
-      document.getElementById(sectionId).classList.add('active');
-      event.target.classList.add('active');
-    }
-
-    async function runBrandTest() {
-      const brandName = document.getElementById('brand_name').value.trim();
-      const industry = document.getElementById('industry').value.trim();
-      
-      if (!brandName) {
-        alert('Please enter your brand name');
-        return;
-      }
-      
-      const engines = [];
-      const checkboxes = document.querySelectorAll('#brand-monitoring input[type="checkbox"]:checked');
-      checkboxes.forEach(cb => {
-        engines.push(cb.value);
-      });
-      
-      if (engines.length === 0) {
-        alert('Please select at least one AI engine to test');
-        return;
-      }
-      
-      try {
-        const formData = new FormData();
-        formData.append('brand_name', brandName);
-        formData.append('industry', industry);
-        engines.forEach(engine => formData.append('engines', engine));
-        
-        const response = await fetch('/gaar/quick-test', {
-          method: 'POST',
-          body: formData
-        });
-        
-        const data = await response.json();
-        
-        if (data.error) {
-          alert('Error: ' + data.error);
-        } else {
-          displayResults(data);
-        }
-      } catch (error) {
-        alert('Error running test: ' + error.message);
-      }
-    }
-    
-    function displayResults(results) {
-      // Results display code will be handled by the backend template
-      window.location.reload();
-    }
+    // No additional JavaScript needed for combined interface
   </script>
 </body>
 </html>
@@ -1520,6 +1442,184 @@ async def run_gaar_test(
             "results": None,
             "error": f"Error running GAAR test: {str(e)}"
         })
+
+@app.post("/combined-analysis", response_class=HTMLResponse)
+async def combined_analysis(
+    request: Request,
+    keyword: str = Form(""),
+    url: str = Form(""),
+    max_pages: int = Form(3),
+    providers: List[str] = Form([]),
+    brand_name: str = Form(""),
+    industry: str = Form(""),
+    engines: List[str] = Form([])
+):
+    """Combined content audit and brand monitoring analysis"""
+    global LATEST_EXPORT, LATEST_GAAR_EXPORT
+    
+    keyword = (keyword or "").strip()
+    url = (url or "").strip()
+    brand_name = (brand_name or "").strip()
+    
+    combined_results = {
+        "overall_score": 0,
+        "content_score": None,
+        "brand_gaar_score": None,
+        "content_results": None,
+        "brand_results": None
+    }
+    
+    # Run Content Audit if keyword or URL provided
+    if keyword or url:
+        try:
+            pages: List[Dict[str,Any]] = []
+            if url:
+                pages = await crawl(url, max_pages=max_pages)
+            if not pages:
+                dummy_text = f"This page discusses {keyword}. It provides definitions, comparisons, pros/cons, and practical steps." if keyword else ""
+                pages = [{"url":"", "html":"", "text": dummy_text}]
+
+            heur = HeuristicSignals(pages).analyze()
+            content_sample = "\n\n".join([p.get("text","") for p in pages])[:12000]
+
+            # Assemble providers
+            provider_objs: List[BaseProvider] = []
+            for p in providers or ["openai"]:
+                if p == "openai":
+                    provider_objs.append(OpenAIProvider())
+                elif p == "anthropic":
+                    provider_objs.append(AnthropicProvider())
+                elif p == "google":
+                    provider_objs.append(GoogleProvider())
+
+            # Query each provider
+            provider_rows = []
+            for prov in provider_objs:
+                try:
+                    model_scores = await prov.score(keyword, content_sample, heur)
+                except Exception as e:
+                    model_scores = {"error": str(e)}
+                
+                if "error" in model_scores:
+                    scores = heur.copy()
+                    scores["_error"] = model_scores["error"]
+                else:
+                    scores = {}
+                    for k in ["G","A","A2","R","answerability","snippet","faq","schema","tech"]:
+                        hv = heur.get(k,0)
+                        mv = int(model_scores.get(k, hv))
+                        scores[k] = int(round((hv + mv)/2))
+                
+                total = blend_scores(
+                    {"G":scores["G"], "A":scores["A"], "A2":scores["A2"], "R":scores["R"], "T":scores["tech"]},
+                    {"answerability":scores["answerability"], "snippet":scores["snippet"], "faq":scores["faq"], "schema":scores["schema"], "tech":scores["tech"]}
+                )
+                
+                row = {
+                    "name": prov.name.upper(),
+                    "G": scores["G"],
+                    "A": scores["A"],
+                    "A2": scores["A2"],
+                    "R": scores["R"],
+                    "answerability": scores["answerability"],
+                    "snippet": scores["snippet"],
+                    "faq": scores["faq"],
+                    "schema": scores["schema"],
+                    "tech": scores["tech"],
+                    "total": total
+                }
+                provider_rows.append(row)
+
+            # Calculate content score
+            content_score = int(sum(row["total"] for row in provider_rows) / max(1, len(provider_rows)))
+            combined_results["content_score"] = content_score
+            combined_results["content_results"] = {
+                "provider_rows": provider_rows,
+                "meta": {
+                    "pages_audited": len(pages),
+                    "providers": [p.name for p in provider_objs]
+                }
+            }
+            
+        except Exception as e:
+            print(f"Content audit error: {e}")
+    
+    # Run Brand Monitoring if brand name provided
+    if brand_name:
+        try:
+            if not engines:
+                engines = ["chatgpt"]
+            
+            # Auto-generate prompts for brand testing
+            prompt_list = generate_default_prompts(brand_name, "", industry)
+            
+            # Test brand mentions
+            test_results = await test_brand_mentions(brand_name, prompt_list, engines, [])
+            
+            # Score each record
+            scored_records = []
+            for record in test_results:
+                scores = score_gaar_record(record, [])
+                record.update(scores)
+                scored_records.append(record)
+            
+            # Aggregate by engine
+            engines_scores = {}
+            for engine in engines:
+                engine_records = [r for r in scored_records if r['engine'] == engine]
+                engines_scores[engine] = aggregate_engine_scores(engine_records)
+            
+            # Calculate overall GAAR scores
+            weights = {engine: 1.0 for engine in engines}
+            overall_gaar = calculate_overall_gaar(engines_scores, weights)
+            
+            # Calculate metrics
+            mention_rate = sum(1 for r in scored_records if r.get("mentioned", False)) / max(1, len(scored_records))
+            lead_rate = sum(1 for r in scored_records if r.get("position") == "lead") / max(1, len(scored_records))
+            
+            # Prepare brand results
+            brand_results = {
+                "mention_rate": mention_rate,
+                "lead_rate": lead_rate,
+                "total_tests": len(scored_records),
+                "by_engine": {}
+            }
+            
+            for engine, engine_scores in engines_scores.items():
+                engine_tests = [r for r in scored_records if r['engine'] == engine]
+                brand_results["by_engine"][engine] = {
+                    "score": engine_scores.get("GAAR_e", 0),
+                    "results": [
+                        {
+                            "prompt": r["prompt_text"],
+                            "mentioned": r.get("mentioned", False),
+                            "position": r.get("position", "none"),
+                            "response": r.get("response_text", "")
+                        }
+                        for r in engine_tests
+                    ]
+                }
+            
+            combined_results["brand_gaar_score"] = int(overall_gaar.get("GAAR_overall", 0))
+            combined_results["brand_results"] = brand_results
+            
+        except Exception as e:
+            print(f"Brand monitoring error: {e}")
+    
+    # Calculate overall combined score
+    scores_to_combine = []
+    if combined_results["content_score"] is not None:
+        scores_to_combine.append(combined_results["content_score"])
+    if combined_results["brand_gaar_score"] is not None:
+        scores_to_combine.append(combined_results["brand_gaar_score"])
+    
+    if scores_to_combine:
+        combined_results["overall_score"] = int(sum(scores_to_combine) / len(scores_to_combine))
+    
+    # Store for export
+    LATEST_EXPORT = combined_results
+    
+    return templates.TemplateResponse("index.html", {"request": request, "results": combined_results})
 
 @app.get("/gaar/export.json")
 async def export_gaar_json():
