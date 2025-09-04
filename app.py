@@ -71,92 +71,651 @@ INDEX_HTML = """
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>GAAR™ AI Search Optimization Platform</title>
+  <title>GAAR™ AI Search Optimization Platform by 3 Wired Minds</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <style>
     :root { 
-      --primary: #2563eb;
-      --primary-light: #3b82f6;
-      --bg: #fafafa;
-      --card: #ffffff;
-      --text: #1f2937;
-      --text-muted: #6b7280;
-      --border: #e5e7eb;
-      --success: #10b981;
+      --3wm-blue: #00BFFF;
+      --3wm-green: #00FF7F;
+      --3wm-lime: #7FFF00;
+      --primary: var(--3wm-blue);
+      --primary-light: var(--3wm-green);
+      --gradient: linear-gradient(135deg, var(--3wm-blue) 0%, var(--3wm-green) 50%, var(--3wm-lime) 100%);
+      --gradient-hover: linear-gradient(135deg, var(--3wm-blue) 0%, var(--3wm-green) 30%, var(--3wm-lime) 100%);
+      --bg: #0a0a0a;
+      --card: rgba(255, 255, 255, 0.05);
+      --card-hover: rgba(255, 255, 255, 0.1);
+      --text: #ffffff;
+      --text-muted: #a1a1aa;
+      --border: rgba(255, 255, 255, 0.1);
+      --success: #22c55e;
       --warning: #f59e0b;
       --error: #ef4444;
-      --surface: #f9fafb;
+      --surface: rgba(255, 255, 255, 0.02);
+      --glass: rgba(255, 255, 255, 0.05);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      --glow: 0 0 20px rgba(0, 191, 255, 0.3);
     }
     
-    * { box-sizing: border-box; }
+    * { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+    }
     
     body { 
-      margin: 0; 
       font-family: Inter, system-ui, sans-serif; 
       background: var(--bg); 
+      background-image: 
+        radial-gradient(circle at 20% 20%, rgba(0, 191, 255, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(127, 255, 0, 0.1) 0%, transparent 50%);
       color: var(--text);
       line-height: 1.6;
+      overflow-x: hidden;
     }
     
-    .container { 
-      max-width: 1000px; 
-      margin: 0 auto; 
-      padding: 24px; 
+    /* Sticky Header */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      background: rgba(10, 10, 10, 0.9);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 0;
     }
     
-    .main-header {
-      text-align: center;
-      margin-bottom: 48px;
+    .header-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
     }
     
-    .main-header h1 {
-      font-size: 36px;
-      font-weight: 700;
-      margin: 0 0 12px;
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 24px;
+      font-weight: 800;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      animation: glow-pulse 3s ease-in-out infinite;
+    }
+    
+    @keyframes glow-pulse {
+      0%, 100% { filter: drop-shadow(0 0 5px var(--3wm-blue)); }
+      50% { filter: drop-shadow(0 0 15px var(--3wm-green)); }
+    }
+    
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+    
+    .nav-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    
+    .nav-link:hover {
       color: var(--text);
     }
     
-    .main-header .subtitle {
-      font-size: 18px;
+    .nav-link:hover::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--gradient);
+      border-radius: 1px;
+    }
+    
+    .cta-btn {
+      background: var(--gradient);
+      color: var(--bg);
+      padding: 12px 24px;
+      border-radius: 24px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      box-shadow: var(--glow);
+    }
+    
+    .cta-btn:hover {
+      background: var(--gradient-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 0 30px rgba(0, 191, 255, 0.5);
+    }
+    
+    /* Hero Section */
+    .hero {
+      padding: 120px 0 80px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 300px;
+      height: 300px;
+      background: url('/static/3wm-logo.svg') no-repeat center;
+      background-size: contain;
+      opacity: 0.05;
+      filter: blur(1px);
+      z-index: -1;
+    }
+    
+    .hero h1 {
+      font-size: 48px;
+      font-weight: 800;
+      margin: 0 0 24px;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .hero p {
+      font-size: 20px;
       color: var(--text-muted);
       max-width: 600px;
-      margin: 0 auto;
+      margin: 0 auto 40px;
     }
     
+    .hero-ctas {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
     
+    .hero-cta-secondary {
+      background: transparent;
+      color: var(--text);
+      padding: 12px 24px;
+      border-radius: 24px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      border: 2px solid var(--border);
+    }
+    
+    .hero-cta-secondary:hover {
+      border-color: var(--3wm-green);
+      background: var(--card);
+    }
+    
+    /* Container */
+    .container { 
+      max-width: 1200px; 
+      margin: 0 auto; 
+      padding: 0 24px; 
+    }
+    
+    /* Glass Card Styling */
     .card { 
       background: var(--card);
+      backdrop-filter: blur(20px);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 24px;
       padding: 32px;
-      margin-bottom: 24px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      margin: 32px 0;
+      box-shadow: var(--shadow);
+      transition: all 0.3s ease;
     }
     
-    h2 { 
-      font-size: 24px; 
+    .card:hover {
+      background: var(--card-hover);
+      transform: translateY(-2px);
+    }
+    
+    .card h2 {
+      font-size: 28px;
       font-weight: 700;
       margin: 0 0 16px;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    /* Form Styling */
+    .form-section h3 {
+      font-size: 20px;
+      font-weight: 600;
       color: var(--text);
+      margin: 0 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     
-    .form-section {
-      background: var(--surface);
-      border-radius: 12px;
-      padding: 24px;
-    }
-    
-    .form-row { 
-      display: grid; 
-      grid-template-columns: 1fr 1fr; 
-      gap: 20px;
-      margin-bottom: 20px;
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
     }
     
     @media (max-width: 768px) {
-      .form-row { grid-template-columns: 1fr; }
+      .form-row {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+    }
+    
+    label {
+      display: block;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 16px 20px;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      background: var(--glass);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 16px;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(10px);
+    }
+    
+    input[type="text"]:focus, input[type="number"]:focus {
+      outline: none;
+      border-color: var(--3wm-blue);
+      box-shadow: 0 0 0 3px rgba(0, 191, 255, 0.1);
+    }
+    
+    input[type="text"]::placeholder, input[type="number"]::placeholder {
+      color: var(--text-muted);
+    }
+    
+    /* Provider/Engine Chips */
+    .providers {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    
+    .chip {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    
+    .chip:hover {
+      border-color: var(--3wm-green);
+      background: var(--card-hover);
+    }
+    
+    .chip input[type="checkbox"] {
+      margin: 0;
+      width: 16px;
+      height: 16px;
+    }
+    
+    .chip input[type="checkbox"]:checked + .chip-label {
+      color: var(--3wm-green);
+    }
+    
+    /* Action Buttons */
+    .actions {
+      display: flex;
+      gap: 16px;
+      margin-top: 32px;
+      flex-wrap: wrap;
+    }
+    
+    .btn {
+      background: var(--gradient);
+      color: var(--bg);
+      padding: 16px 32px;
+      border-radius: 24px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 16px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: var(--glow);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .btn:hover {
+      background: var(--gradient-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 0 30px rgba(0, 191, 255, 0.4);
+    }
+    
+    .btn.alt {
+      background: transparent;
+      color: var(--text);
+      border: 2px solid var(--border);
+      box-shadow: none;
+    }
+    
+    .btn.alt:hover {
+      background: var(--card);
+      border-color: var(--3wm-green);
+      box-shadow: none;
+      transform: translateY(-1px);
+    }
+    
+    /* Results Display */
+    .results-card {
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      margin: 32px 0;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    
+    .results-header {
+      background: var(--gradient);
+      color: var(--bg);
+      padding: 24px 32px;
+      text-align: center;
+    }
+    
+    .results-header h2 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      color: inherit;
+      background: none;
+      -webkit-text-fill-color: inherit;
+    }
+    
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+    
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+    
+    .metric-card:hover {
+      background: var(--card-hover);
+      transform: translateY(-2px);
+    }
+    
+    .metric-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    
+    .metric-value {
+      font-size: 36px;
+      font-weight: 800;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 4px;
+    }
+    
+    .metric-threshold {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+    
+    .threshold-strong { 
+      background: rgba(34, 197, 94, 0.1); 
+      color: var(--success);
+    }
+    
+    .threshold-developing { 
+      background: rgba(245, 158, 11, 0.1); 
+      color: var(--warning);
+    }
+    
+    .threshold-needs-work { 
+      background: rgba(239, 68, 68, 0.1); 
+      color: var(--error);
+    }
+    
+    /* Progress Bars */
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--surface);
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: var(--gradient);
+      border-radius: 4px;
+      transition: width 1s ease-in-out;
+    }
+    
+    /* Circular Gauge */
+    .circular-gauge {
+      position: relative;
+      width: 120px;
+      height: 120px;
+      margin: 0 auto;
+    }
+    
+    .gauge-bg, .gauge-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 8px solid;
+    }
+    
+    .gauge-bg {
+      border-color: var(--surface);
+      position: absolute;
+    }
+    
+    .gauge-fill {
+      border-color: transparent;
+      border-top-color: var(--3wm-blue);
+      border-right-color: var(--3wm-green);
+      transform: rotate(-90deg);
+      transition: transform 1s ease-in-out;
+    }
+    
+    .gauge-value {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 24px;
+      font-weight: 800;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    /* Modern Table Cards */
+    .analysis-cards {
+      display: grid;
+      gap: 16px;
+      margin: 24px 0;
+    }
+    
+    .analysis-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      transition: all 0.3s ease;
+    }
+    
+    .analysis-card:hover {
+      border-image: var(--gradient) 1;
+      background: var(--card-hover);
+    }
+    
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    
+    .card-title {
+      font-weight: 600;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .card-score {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--3wm-green);
+    }
+    
+    .metrics-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    
+    .metric-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    
+    .metric-chip.positive {
+      background: rgba(34, 197, 94, 0.1);
+      color: var(--success);
+    }
+    
+    .metric-chip.neutral {
+      background: var(--surface);
+      color: var(--text-muted);
+    }
+    
+    /* Footer */
+    .footer {
+      margin-top: 80px;
+      padding: 40px 0;
+      text-align: center;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    
+    .footer-note {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+    
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    
+    .footer-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.3s ease;
+    }
+    
+    .footer-link:hover {
+      color: var(--3wm-green);
+    }
+    
+    /* About Section */
+    .about-section {
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      border-radius: 20px;
+      padding: 32px;
+      margin-top: 32px;
+      border: 1px solid var(--border);
+    }
+    
+    .about-section h3 {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 16px;
+      background: var(--gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .note {
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.6;
     }
     
     label { 
@@ -333,20 +892,60 @@ INDEX_HTML = """
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Main Header -->
-    <div class="main-header">
-      <h1>🚀 GAAR™ AI Search Optimization Platform</h1>
-      <div class="subtitle">
-        Boost your visibility in AI search results. Get detailed analysis of your content optimization and brand presence across ChatGPT, Gemini, and other AI engines.
+  <!-- Sticky Header -->
+  <header class="header">
+    <div class="header-content">
+      <div class="logo">
+        <svg class="logo-icon" viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#00BFFF;stop-opacity:1" />
+              <stop offset="50%" style="stop-color:#00FF7F;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#7FFF00;stop-opacity:1" />
+            </linearGradient>
+          </defs>
+          <path d="M20 20 Q30 15 40 20 Q50 25 40 35 Q35 40 25 35 Q35 40 40 50 Q50 55 40 60 Q30 65 20 60" 
+                fill="none" stroke="url(#logoGradient)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M65 20 L75 60 L85 30 L95 60 L105 20" 
+                fill="none" stroke="url(#logoGradient)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M120 20 L120 60 M120 20 L140 45 L160 20 L160 60" 
+                fill="none" stroke="url(#logoGradient)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="175" cy="35" r="8" fill="url(#logoGradient)"/>
+          <rect x="170" y="25" width="3" height="8" fill="#000" rx="1"/>
+          <rect x="177" y="25" width="3" height="8" fill="#000" rx="1"/>
+          <rect x="168" y="35" width="14" height="6" fill="#000" rx="2"/>
+        </svg>
+        3 Wired Minds
+      </div>
+      <nav class="nav">
+        <a href="#product" class="nav-link">Product</a>
+        <a href="#method" class="nav-link">Method (GAAR™)</a>
+        <a href="#pricing" class="nav-link">Pricing</a>
+        <a href="#case-studies" class="nav-link">Case Studies</a>
+        <a href="#resources" class="nav-link">Resources</a>
+        <button class="cta-btn" onclick="document.querySelector('#audit-form').scrollIntoView()">Run GAAR™ Audit</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <h1>Boost your brand's visibility in AI search</h1>
+      <p>Run a GAAR™ audit to see how often—and how credibly—LLMs mention you across ChatGPT, Gemini, Claude, and Perplexity.</p>
+      <div class="hero-ctas">
+        <button class="cta-btn" onclick="document.querySelector('#audit-form').scrollIntoView()">Run GAAR™ Audit</button>
+        <a href="#sample-report" class="hero-cta-secondary">See Sample Report</a>
       </div>
     </div>
+  </section>
 
-    <!-- Combined Analysis Form -->
-    <div class="card">
-      <h2>🎯 AI Search Optimization Analysis</h2>
+  <div class="container">
+    <!-- Audit Form -->
+    <div class="card" id="audit-form">
+      <h2>Run GAAR™ Audit</h2>
       <div style="color: var(--text-muted); margin-bottom: 24px;">
-        Discover how your content performs in AI search engines and monitor your brand's visibility. Get actionable insights to improve your rankings in ChatGPT, Gemini, and other AI platforms.
+        Takes ~30–60 seconds. We never store private prompts.
       </div>
       
       <form method="post" action="/combined-analysis">
@@ -355,11 +954,11 @@ INDEX_HTML = """
           <div class="form-row">
             <div>
               <label>Target Keyword/Topic</label>
-              <input type="text" name="keyword" placeholder="Enter your main keyword or topic" />
+              <input type="text" name="keyword" placeholder="e.g., aroma bakery philly" />
             </div>
             <div>
               <label>Your Website URL</label>
-              <input type="text" name="url" placeholder="https://yourwebsite.com" />
+              <input type="text" name="url" placeholder="https://bloubergfamilypractice.co.za" />
             </div>
           </div>
           <div class="form-row">
@@ -381,7 +980,7 @@ INDEX_HTML = """
           <div class="form-row">
             <div>
               <label>Your Brand/Company Name</label>
-              <input type="text" name="brand_name" placeholder="Enter your brand or company name" />
+              <input type="text" name="brand_name" placeholder="e.g., Aroma Bakery" />
             </div>
             <div>
               <label>Industry/Sector</label>
@@ -394,18 +993,22 @@ INDEX_HTML = """
             <div class="providers">
               <label class="chip">
                 <input type="checkbox" name="engines" value="chatgpt" checked> 
+                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDEyQzE2LjQxODMgMTIgMjAgOC40MTgyOCAyMCA0QzIwIDguNDE4MjggMTYuNDE4MyAxMiAxMiAxMlpNMTIgMTJDNy41ODE3IDEyIDQgMTUuNTgxNyA0IDIwQzQgMTUuNTgxNyA3LjU4MTcgMTIgMTIgMTJaTTEyIDEyQzE2LjQxODMgMTIgMjAgMTUuNTgxNyAyMCAyMEMyMCAxNS41ODE3IDE2LjQxODMgMTIgMTIgMTJaTTEyIDEyQzcuNTgxNyAxMiA0IDguNDE4MjggNCA0QzQgOC40MTgyOCA3LjU4MTcgMTIgMTIgMTJaIiBzdHJva2U9IiMwMGE2N2QiIHN0cm9rZS13aWR0aD0iMiIvPgo8L3N2Zz4=" alt="ChatGPT" style="width: 16px; height: 16px;"/>
                 ChatGPT
               </label>
               <label class="chip">
                 <input type="checkbox" name="engines" value="gemini"> 
+                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJMMTMuMDkgOC4yNkwyMCA5TDEzLjA5IDE1Ljc0TDEyIDIyTDEwLjkxIDE1Ljc0TDQgOUwxMC45MSA4LjI2TDEyIDJaIiBmaWxsPSIjNjY2NkZGIi8+Cjwvc3ZnPg==" alt="Gemini" style="width: 16px; height: 16px;"/>
                 Gemini
               </label>
               <label class="chip">
                 <input type="checkbox" name="engines" value="claude"> 
+                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiIHN0cm9rZT0iI2ZmNjYwMCIgc3Ryb2tlLXdpZHRoPSIyIi8+CjxwYXRoIGQ9Ik04IDEyaDgiIHN0cm9rZT0iI2ZmNjYwMCIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPg==" alt="Claude" style="width: 16px; height: 16px;"/>
                 Claude
               </label>
               <label class="chip">
                 <input type="checkbox" name="engines" value="perplexity"> 
+                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJMMTQuMzkgOS4yNkwyMiAxMkwxNC4zOSAxNC43NEwxMiAyMkw5LjYxIDE0Ljc0TDIgMTJMOS42MSA5LjI2TDEyIDJaIiBzdHJva2U9IiMxOWNkZjMiIHN0cm9rZS13aWR0aD0iMiIvPgo8L3N2Zz4=" alt="Perplexity" style="width: 16px; height: 16px;"/>
                 Perplexity
               </label>
             </div>
@@ -521,18 +1124,44 @@ INDEX_HTML = """
         {% endif %}
 
         <div class="actions">
-          <a class="btn alt" href="/export.json">📄 Download Detailed Report (JSON)</a>
-          <a class="btn alt" href="/export.csv">📊 Download Summary (CSV)</a>
+          <a class="btn alt" href="/export.json">📄 Export PDF (Branded Client Report)</a>
+          <a class="btn alt" href="/export.csv">📊 Download CSV (Raw Data)</a>
+          <a class="btn alt" href="#share">🔗 Share Link (Time-limited URL)</a>
         </div>
       </div>
     </div>
     {% endif %}
 
+    <!-- GAAR Explanation -->
     <div class="about-section">
-      <h3>💡 What This Analysis Provides</h3>
-      <p class="note">This comprehensive analysis evaluates your content's readiness for AI search engines and monitors how your brand appears across multiple AI platforms. You'll receive actionable insights to improve your visibility in ChatGPT, Gemini, Claude, and other AI search results, helping you capture more traffic from AI-powered searches.</p>
+      <h3>💡 What GAAR™ Means</h3>
+      <p class="note">GAAR™ (Generative AI Authority Rating) is a proprietary scoring system that measures how effectively your content and brand perform in AI-powered search engines. It evaluates authority signals, content structure, and brand visibility to help you optimize for the future of search.</p>
+    </div>
+
+    <!-- Next Steps CTA -->
+    <div class="card" style="text-align: center; background: var(--surface); border: 2px solid var(--border);">
+      <h3 style="color: var(--text); margin-bottom: 16px;">Want to improve your GAAR™ score?</h3>
+      <p style="color: var(--text-muted); margin-bottom: 24px;">Get personalized recommendations and strategic guidance from our AI search optimization experts.</p>
+      <a href="#contact" class="cta-btn">Book a Strategy Call with 3 Wired Minds</a>
     </div>
   </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-note">
+        GAAR™ is a proprietary Generative AI Authority Rating developed by 3 Wired Minds.
+      </div>
+      <div class="footer-links">
+        <a href="#product" class="footer-link">Product</a>
+        <a href="#method" class="footer-link">Method</a>
+        <a href="#pricing" class="footer-link">Pricing</a>
+        <a href="#case-studies" class="footer-link">Case Studies</a>
+        <a href="#resources" class="footer-link">Resources</a>
+        <a href="#contact" class="footer-link">Contact</a>
+      </div>
+    </div>
+  </footer>
 
   <script>
     // No additional JavaScript needed for combined interface

@@ -1,0 +1,78 @@
+1. Branding & Identity
+ Add 3 Wired Minds logo (neon “3WM”) to top-left header.
+ Add favicon (just the “plugged M” glyph).
+ Apply brand gradient (Blue → Green from logo) as primary accent.
+ Ensure GAAR™ always carries ™ symbol.
+ Add footer note: GAAR™ is a proprietary Generative AI Authority Rating developed by 3 Wired Minds.
+2. Header & Hero
+ Create sticky header with nav items: Product, Method (GAAR™), Pricing, Case Studies, Resources.
+ CTA in header: Run GAAR™ Audit (gradient button).
+ Hero section:
+Background: subtle blurred glowing logo.
+H1: Boost your brand’s visibility in AI search.
+Sub: Run a GAAR™ audit to see how often—and how credibly—LLMs mention you across ChatGPT, Gemini, Claude, and Perplexity.
+CTA: Run GAAR™ Audit + See sample report.
+3. Input / Analysis Section
+ Rename title: AI Search Optimization Analysis → Run GAAR™ Audit.
+ Update placeholders with examples:
+Keyword: e.g., aroma bakery philly.
+URL: https://bloubergfamilypractice.co.za.
+Brand: e.g., Aroma Bakery.
+ Convert AI engines into logo buttons/chips (ChatGPT, Gemini, Claude, Perplexity).
+ Add microcopy: Takes ~30–60s. We never store private prompts.
+ CTA button: Run GAAR™ Audit (gradient, glowing).
+4. Results Overview (Scores)
+ Replace plain numbers with visual gauges & progress bars.
+ Categories:
+Overall AI Search Score → circular gauge.
+Brand Visibility Score & Content Optimization Score → progress bars with thresholds.
+ Thresholds:
+0–39 = “Needs Work” (red)
+40–69 = “Developing” (amber)
+70–100 = “Strong” (green)
+ Add short microcopy under Overall: Benchmarked against peers; refreshed this run.
+5. Detailed Content Analysis
+ Table → modern cards with gradient borders.
+ Replace “0/1” with icons:
+Answerability → ✅ / ❌
+Snippet → 📰 chip
+FAQ/PAA → ❓ chip
+Schema → 📐 chip
+ Add tooltips for GAAR metrics (G, A, A2, R).
+6. Brand Visibility Analysis
+ Convert plain % values into metric cards:
+📈 Mention Rate
+⭐ Top Position Rate
+📊 Total Tests
+ Color-coded signals (green/orange/red).
+7. Prompt Results Section
+ Collapse answers into accordions. Show first 2–3 lines only, “Expand” for full.
+ Add status pills: ✅ Mentioned / ⚠️ Partial / ❌ Not Mentioned.
+ Show Position: Lead/Supporting/Absent clearly.
+ Add Copy to Clipboard button for each answer.
+8. Export & Share
+ Replace JSON/CSV buttons with:
+Export PDF (Branded Client Report)
+Download CSV (Raw Data)
+Share Link (Time-limited URL)
+ Include 3WM logo on reports + watermark behind tables.
+9. Trust & Education Layer
+ Add info card: What GAAR™ Means with a 2–3 sentence explainer.
+ Add Next Steps CTA: Want to improve your GAAR™ score? Book a strategy call with 3 Wired Minds.
+ Optional: add client logos/case studies row under results (credibility layer).
+10. Visual & UI Polish
+ Use rounded-2xl cards with glassmorphism (subtle transparency + blur).
+ Subtle animated gradient on CTA hover.
+ Glow pulse animation on logo (slow, not distracting).
+ Consistent shadows: shadow-[0_10px_30px_rgba(0,0,0,.25)].
+ Section dividers: thin neon gradient bars.
+11. Interactions
+ Loading state: animated shimmer skeletons for score cards.
+ Success toast: GAAR™ audit complete. Export ready.
+ Error toast: Something went wrong. Try again.
+ Copy feedback: quick “Copied ✓” when snippet copied.
+12. Accessibility & Performance
+ Maintain WCAG AA contrast (text over dark backgrounds).
+ Add focus rings on buttons (outline-offset-2 outline-[#5B8CFF]).
+ Optimize images (logo as SVG, glow via CSS).
+ Lazy-load charts/results.
