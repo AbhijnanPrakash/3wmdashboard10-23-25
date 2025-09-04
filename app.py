@@ -158,8 +158,24 @@ INDEX_HTML = """
     }
     
     @keyframes glow-pulse {
-      0%, 100% { filter: drop-shadow(0 0 5px var(--3wm-blue)); }
-      50% { filter: drop-shadow(0 0 15px var(--3wm-green)); }
+      0%, 100% { 
+        filter: drop-shadow(0 0 8px var(--3wm-blue)); 
+        transform: scale(1);
+      }
+      50% { 
+        filter: drop-shadow(0 0 20px var(--3wm-green)) drop-shadow(0 0 40px var(--3wm-blue)); 
+        transform: scale(1.02);
+      }
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
     }
     
     .nav {
@@ -207,8 +223,15 @@ INDEX_HTML = """
     
     .cta-btn:hover {
       background: var(--gradient-hover);
-      transform: translateY(-2px);
-      box-shadow: 0 0 30px rgba(0, 191, 255, 0.5);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 
+        0 0 40px rgba(0, 191, 255, 0.6),
+        0 10px 25px rgba(0, 0, 0, 0.3);
+    }
+    
+    .cta-btn:active {
+      transform: translateY(-1px) scale(0.98);
+      box-shadow: 0 0 20px rgba(0, 191, 255, 0.4);
     }
     
     /* Hero Section */
@@ -225,13 +248,28 @@ INDEX_HTML = """
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 300px;
-      height: 300px;
+      width: 400px;
+      height: 400px;
       background: url('/static/3wm-logo.svg') no-repeat center;
       background-size: contain;
-      opacity: 0.05;
-      filter: blur(1px);
+      opacity: 0.08;
+      filter: blur(2px);
       z-index: -1;
+      animation: float 6s ease-in-out infinite;
+    }
+    
+    .hero::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: 
+        radial-gradient(circle at 30% 30%, rgba(0, 191, 255, 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 70% 70%, rgba(127, 255, 0, 0.15) 0%, transparent 50%);
+      z-index: -1;
+      animation: float 8s ease-in-out infinite reverse;
     }
     
     .hero h1 {
@@ -295,7 +333,11 @@ INDEX_HTML = """
     
     .card:hover {
       background: var(--card-hover);
-      transform: translateY(-2px);
+      transform: translateY(-4px);
+      box-shadow: 
+        var(--shadow),
+        0 0 30px rgba(0, 191, 255, 0.1);
+      border-color: rgba(0, 191, 255, 0.3);
     }
     
     .card h2 {
@@ -356,7 +398,10 @@ INDEX_HTML = """
     input[type="text"]:focus, input[type="number"]:focus {
       outline: none;
       border-color: var(--3wm-blue);
-      box-shadow: 0 0 0 3px rgba(0, 191, 255, 0.1);
+      box-shadow: 
+        0 0 0 3px rgba(0, 191, 255, 0.2),
+        0 0 15px rgba(0, 191, 255, 0.1);
+      transform: translateY(-1px);
     }
     
     input[type="text"]::placeholder, input[type="number"]::placeholder {
@@ -408,6 +453,7 @@ INDEX_HTML = """
     }
     
     .btn {
+      position: relative;
       background: var(--gradient);
       color: var(--bg);
       padding: 16px 32px;
@@ -417,17 +463,40 @@ INDEX_HTML = """
       font-size: 16px;
       border: none;
       cursor: pointer;
-      transition: all 0.3s ease;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       box-shadow: var(--glow);
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      overflow: hidden;
     }
     
     .btn:hover {
       background: var(--gradient-hover);
-      transform: translateY(-2px);
-      box-shadow: 0 0 30px rgba(0, 191, 255, 0.4);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 
+        0 0 35px rgba(0, 191, 255, 0.5),
+        0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+    
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        90deg, 
+        transparent, 
+        rgba(255, 255, 255, 0.2), 
+        transparent
+      );
+      transition: left 0.5s;
+    }
+    
+    .btn:hover::before {
+      left: 100%;
     }
     
     .btn.alt {
@@ -490,7 +559,11 @@ INDEX_HTML = """
     
     .metric-card:hover {
       background: var(--card-hover);
-      transform: translateY(-2px);
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 
+        0 10px 25px rgba(0, 0, 0, 0.2),
+        0 0 20px rgba(0, 191, 255, 0.1);
+      border-color: var(--3wm-green);
     }
     
     .metric-label {
@@ -700,6 +773,23 @@ INDEX_HTML = """
       padding: 32px;
       margin-top: 32px;
       border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .about-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--gradient);
+    }
+    
+    .about-section:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow), 0 0 25px rgba(0, 191, 255, 0.1);
     }
     
     .about-section h3 {
@@ -896,24 +986,25 @@ INDEX_HTML = """
   <header class="header">
     <div class="header-content">
       <div class="logo">
-        <svg class="logo-icon" viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg">
+<svg class="logo-icon" viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" style="stop-color:#00BFFF;stop-opacity:1" />
-              <stop offset="50%" style="stop-color:#00FF7F;stop-opacity:1" />
+              <stop offset="40%" style="stop-color:#00FF7F;stop-opacity:1" />
               <stop offset="100%" style="stop-color:#7FFF00;stop-opacity:1" />
             </linearGradient>
           </defs>
-          <path d="M20 20 Q30 15 40 20 Q50 25 40 35 Q35 40 25 35 Q35 40 40 50 Q50 55 40 60 Q30 65 20 60" 
-                fill="none" stroke="url(#logoGradient)" stroke-width="4" stroke-linecap="round"/>
-          <path d="M65 20 L75 60 L85 30 L95 60 L105 20" 
-                fill="none" stroke="url(#logoGradient)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M120 20 L120 60 M120 20 L140 45 L160 20 L160 60" 
-                fill="none" stroke="url(#logoGradient)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="175" cy="35" r="8" fill="url(#logoGradient)"/>
-          <rect x="170" y="25" width="3" height="8" fill="#000" rx="1"/>
-          <rect x="177" y="25" width="3" height="8" fill="#000" rx="1"/>
-          <rect x="168" y="35" width="14" height="6" fill="#000" rx="2"/>
+          <path d="M15 20 Q25 15 35 20 Q40 25 35 30 Q30 35 20 30 Q30 35 35 45 Q40 50 35 55 Q25 60 15 55" 
+                fill="none" stroke="url(#logoGradient)" stroke-width="5" stroke-linecap="round"/>
+          <path d="M55 20 L65 55 L75 35 L85 55 L95 20" 
+                fill="none" stroke="url(#logoGradient)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M115 20 L115 55 M115 20 L135 40 L155 20 L155 55" 
+                fill="none" stroke="url(#logoGradient)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="175" cy="32" r="10" fill="url(#logoGradient)" opacity="0.9"/>
+          <rect x="170" y="20" width="3" height="10" fill="#0a0a0a" rx="1.5"/>
+          <rect x="177" y="20" width="3" height="10" fill="#0a0a0a" rx="1.5"/>
+          <rect x="167" y="32" width="16" height="8" fill="#0a0a0a" rx="4"/>
+          <path d="M175 40 Q175 45 180 47" stroke="url(#logoGradient)" stroke-width="3" fill="none" stroke-linecap="round"/>
         </svg>
         3 Wired Minds
       </div>

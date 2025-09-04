@@ -2,26 +2,30 @@
   <defs>
     <linearGradient id="3wmGradient" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" style="stop-color:#00BFFF;stop-opacity:1" />
-      <stop offset="50%" style="stop-color:#00FF7F;stop-opacity:1" />
+      <stop offset="40%" style="stop-color:#00FF7F;stop-opacity:1" />
       <stop offset="100%" style="stop-color:#7FFF00;stop-opacity:1" />
     </linearGradient>
   </defs>
   
-  <!-- 3 -->
-  <path d="M20 20 Q30 15 40 20 Q50 25 40 35 Q35 40 25 35 Q35 40 40 50 Q50 55 40 60 Q30 65 20 60" 
-        fill="none" stroke="url(#3wmGradient)" stroke-width="4" stroke-linecap="round"/>
+  <!-- 3 - Stylized curves -->
+  <path d="M15 20 Q25 15 35 20 Q40 25 35 30 Q30 35 20 30 Q30 35 35 45 Q40 50 35 55 Q25 60 15 55" 
+        fill="none" stroke="url(#3wmGradient)" stroke-width="5" stroke-linecap="round"/>
   
-  <!-- W -->
-  <path d="M65 20 L75 60 L85 30 L95 60 L105 20" 
-        fill="none" stroke="url(#3wmGradient)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- W - Sharp angles -->
+  <path d="M55 20 L65 55 L75 35 L85 55 L95 20" 
+        fill="none" stroke="url(#3wmGradient)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   
-  <!-- M with plug -->
-  <path d="M120 20 L120 60 M120 20 L140 45 L160 20 L160 60" 
-        fill="none" stroke="url(#3wmGradient)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- M - Angular with connecting lines -->
+  <path d="M115 20 L115 55 M115 20 L135 40 L155 20 L155 55" 
+        fill="none" stroke="url(#3wmGradient)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   
-  <!-- Power plug in the M -->
-  <circle cx="175" cy="35" r="8" fill="url(#3wmGradient)"/>
-  <rect x="170" y="25" width="3" height="8" fill="#000" rx="1"/>
-  <rect x="177" y="25" width="3" height="8" fill="#000" rx="1"/>
-  <rect x="168" y="35" width="14" height="6" fill="#000" rx="2"/>
+  <!-- Power plug connector - More accurate to image -->
+  <circle cx="175" cy="32" r="10" fill="url(#3wmGradient)" opacity="0.9"/>
+  <!-- Plug prongs -->
+  <rect x="170" y="20" width="3" height="10" fill="#0a0a0a" rx="1.5"/>
+  <rect x="177" y="20" width="3" height="10" fill="#0a0a0a" rx="1.5"/>
+  <!-- Plug body -->
+  <rect x="167" y="32" width="16" height="8" fill="#0a0a0a" rx="4"/>
+  <!-- Cable connection -->
+  <path d="M175 40 Q175 45 180 47" stroke="url(#3wmGradient)" stroke-width="3" fill="none" stroke-linecap="round"/>
 </svg>
