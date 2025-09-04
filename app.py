@@ -71,7 +71,7 @@ INDEX_HTML = """
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>GAAR™ AI Search Visibility Dashboard</title>
+  <title>GAAR™ AI Search Optimization Platform</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
@@ -336,39 +336,39 @@ INDEX_HTML = """
   <div class="container">
     <!-- Main Header -->
     <div class="main-header">
-      <h1>GAAR™ AI Search Visibility Dashboard</h1>
+      <h1>🚀 GAAR™ AI Search Optimization Platform</h1>
       <div class="subtitle">
-        Complete AI search optimization suite - analyze content performance and test brand visibility across multiple AI engines
+        Boost your visibility in AI search results. Get detailed analysis of your content optimization and brand presence across ChatGPT, Gemini, and other AI engines.
       </div>
     </div>
 
     <!-- Combined Analysis Form -->
     <div class="card">
-      <h2>Complete GAAR™ Analysis</h2>
+      <h2>🎯 AI Search Optimization Analysis</h2>
       <div style="color: var(--text-muted); margin-bottom: 24px;">
-        Run both Phase 1 Content Audit and Brand Monitoring together. Enter your details below and we'll provide comprehensive AI search visibility analysis.
+        Discover how your content performs in AI search engines and monitor your brand's visibility. Get actionable insights to improve your rankings in ChatGPT, Gemini, and other AI platforms.
       </div>
       
       <form method="post" action="/combined-analysis">
         <div class="form-section">
-          <h3 style="margin-bottom: 16px; color: var(--text);">Content Analysis</h3>
+          <h3 style="margin-bottom: 16px; color: var(--text);">📊 Content Performance Audit</h3>
           <div class="form-row">
             <div>
-              <label>Target Keyword</label>
-              <input type="text" name="keyword" placeholder="e.g., best running shoes for flat feet" />
+              <label>Target Keyword/Topic</label>
+              <input type="text" name="keyword" placeholder="Enter your main keyword or topic" />
             </div>
             <div>
-              <label>Website URL (optional)</label>
-              <input type="text" name="url" placeholder="https://example.com" />
+              <label>Your Website URL</label>
+              <input type="text" name="url" placeholder="https://yourwebsite.com" />
             </div>
           </div>
           <div class="form-row">
             <div>
-              <label>Max pages to crawl</label>
+              <label>Pages to Analyze</label>
               <input type="number" name="max_pages" min="1" max="15" value="3" />
             </div>
             <div>
-              <label>LLM Providers</label>
+              <label>AI Analysis Engines</label>
               <div class="providers">
                 <label class="chip"><input type="checkbox" name="providers" value="openai" checked> OpenAI</label>
                 <label class="chip"><input type="checkbox" name="providers" value="anthropic"> Anthropic</label>
@@ -377,20 +377,20 @@ INDEX_HTML = """
             </div>
           </div>
           
-          <h3 style="margin: 24px 0 16px; color: var(--text);">Brand Monitoring</h3>
+          <h3 style="margin: 24px 0 16px; color: var(--text);">🔍 Brand Visibility Testing</h3>
           <div class="form-row">
             <div>
-              <label>Brand Name</label>
-              <input type="text" name="brand_name" placeholder="Enter your brand name" />
+              <label>Your Brand/Company Name</label>
+              <input type="text" name="brand_name" placeholder="Enter your brand or company name" />
             </div>
             <div>
-              <label>Industry (Optional)</label>
-              <input type="text" name="industry" placeholder="e.g., Digital Marketing, SaaS, Consulting" />
+              <label>Industry/Sector</label>
+              <input type="text" name="industry" placeholder="e.g., Technology, Healthcare, Finance, Marketing" />
             </div>
           </div>
           
           <div>
-            <label>AI Engines to Test</label>
+            <label>AI Platforms to Monitor</label>
             <div class="providers">
               <label class="chip">
                 <input type="checkbox" name="engines" value="chatgpt" checked> 
@@ -412,7 +412,7 @@ INDEX_HTML = """
           </div>
           
           <div class="actions">
-            <button class="btn" type="submit">🚀 Run Complete Analysis</button>
+            <button class="btn" type="submit">🚀 Start AI Search Analysis</button>
             <button class="btn alt" type="button" onclick="this.form.reset()">Reset</button>
           </div>
         </div>
@@ -422,27 +422,27 @@ INDEX_HTML = """
     {% if results %}
     <div class="results-card">
       <div class="results-header">
-        <h2>Complete GAAR™ Analysis Results</h2>
+        <h2>🎯 Your AI Search Performance Report</h2>
       </div>
       
       <div style="padding: 32px;">
         <div class="metrics-grid">
           <div class="metric-card">
-            <div class="metric-label">Content Score</div>
+            <div class="metric-label">Content Optimization Score</div>
             <div class="metric-value">{{ results.content_score if results.content_score else 'N/A' }}</div>
           </div>
           <div class="metric-card">
-            <div class="metric-label">Brand GAAR Score</div>
+            <div class="metric-label">Brand Visibility Score</div>
             <div class="metric-value">{{ results.brand_gaar_score if results.brand_gaar_score else 'N/A' }}</div>
           </div>
           <div class="metric-card">
-            <div class="metric-label">Overall Visibility</div>
+            <div class="metric-label">Overall AI Search Score</div>
             <div class="metric-value">{{ results.overall_score }}</div>
           </div>
         </div>
 
         {% if results.content_results %}
-        <h3>Content Audit Results</h3>
+        <h3>📊 Detailed Content Analysis</h3>
         <table>
           <tr>
             <th>Provider</th>
@@ -476,19 +476,19 @@ INDEX_HTML = """
         {% endif %}
 
         {% if results.brand_results %}
-        <h3>Brand Monitoring Results</h3>
+        <h3>🔍 Brand Visibility Analysis</h3>
         <div style="background: var(--surface); border-radius: 12px; padding: 24px; margin: 24px 0;">
           <div class="metrics-grid">
             <div class="metric-card">
-              <div class="metric-label">Mention Rate</div>
+              <div class="metric-label">Brand Mention Rate</div>
               <div class="metric-value">{{ (results.brand_results.mention_rate * 100)|round }}%</div>
             </div>
             <div class="metric-card">
-              <div class="metric-label">Lead Position</div>
+              <div class="metric-label">Top Position Rate</div>
               <div class="metric-value">{{ (results.brand_results.lead_rate * 100)|round }}%</div>
             </div>
             <div class="metric-card">
-              <div class="metric-label">Tests Run</div>
+              <div class="metric-label">Total Tests</div>
               <div class="metric-value">{{ results.brand_results.total_tests }}</div>
             </div>
           </div>
@@ -521,16 +521,16 @@ INDEX_HTML = """
         {% endif %}
 
         <div class="actions">
-          <a class="btn alt" href="/export.json">Download JSON</a>
-          <a class="btn alt" href="/export.csv">Download CSV</a>
+          <a class="btn alt" href="/export.json">📄 Download Detailed Report (JSON)</a>
+          <a class="btn alt" href="/export.csv">📊 Download Summary (CSV)</a>
         </div>
       </div>
     </div>
     {% endif %}
 
     <div class="about-section">
-      <h3>About GAAR™ Complete Analysis</h3>
-      <p class="note">This unified analysis combines Phase 1 content audit (focusing on on-page content readiness and credibility signals) with brand monitoring across AI engines. Get comprehensive insights into both your content optimization and brand visibility in one report.</p>
+      <h3>💡 What This Analysis Provides</h3>
+      <p class="note">This comprehensive analysis evaluates your content's readiness for AI search engines and monitors how your brand appears across multiple AI platforms. You'll receive actionable insights to improve your visibility in ChatGPT, Gemini, Claude, and other AI search results, helping you capture more traffic from AI-powered searches.</p>
     </div>
   </div>
 
