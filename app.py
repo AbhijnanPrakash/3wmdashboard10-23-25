@@ -966,6 +966,81 @@ INDEX_HTML = """
     
     .score { 
       font-weight: 700; 
+      color: var(--3wm-green);
+    }
+    
+    /* GAAR Audit Styles */
+    .gaar-audit-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 32px;
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+    
+    .gaar-audit-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow), 0 0 25px rgba(0, 191, 255, 0.1);
+    }
+    
+    .audit-report {
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+    
+    .audit-report h1, .audit-report h2, .audit-report h3, .audit-report h4, .audit-report h5 {
+      color: var(--text);
+      margin-top: 24px;
+      margin-bottom: 12px;
+    }
+    
+    .audit-section {
+      margin: 24px 0;
+      padding: 20px;
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    
+    .audit-section h5 {
+      color: var(--text);
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    
+    .gaar-pillars {
+      margin: 20px 0;
+    }
+    
+    .pillar-score {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      transition: all 0.3s ease;
+    }
+    
+    .pillar-score:hover {
+      background: var(--card-hover);
+      border-color: var(--3wm-blue);
+    }
+    
+    .pillar-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+    
+    .pillar-value {
+      font-weight: 700;
+      color: var(--3wm-blue);
+      font-size: 18px;
     }
     
     .note { 
@@ -1120,7 +1195,38 @@ INDEX_HTML = """
       </div>
       
       <div style="padding: 32px;">
+        <!-- GAAR Score Overview -->
         <div class="metrics-grid">
+          {% if results.content_results and results.content_results.provider_rows %}
+            {% set first_provider = results.content_results.provider_rows[0] %}
+            {% if first_provider.get('scores') %}
+            <div class="metric-card">
+              <div class="metric-label">GAAR™ Readiness</div>
+              <div class="metric-value">{{ first_provider.scores.readiness_percent }}%</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">GAAR™ Score</div>
+              <div class="metric-value">{{ first_provider.scores.subtotal_20 }}/20</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">LLM Visibility</div>
+              <div class="metric-value">{{ first_provider.visibility_probe.visibility_percent }}%</div>
+            </div>
+            {% else %}
+            <div class="metric-card">
+              <div class="metric-label">Content Optimization Score</div>
+              <div class="metric-value">{{ results.content_score if results.content_score else 'N/A' }}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Brand Visibility Score</div>
+              <div class="metric-value">{{ results.brand_gaar_score if results.brand_gaar_score else 'N/A' }}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Overall AI Search Score</div>
+              <div class="metric-value">{{ results.overall_score }}</div>
+            </div>
+            {% endif %}
+          {% else %}
           <div class="metric-card">
             <div class="metric-label">Content Optimization Score</div>
             <div class="metric-value">{{ results.content_score if results.content_score else 'N/A' }}</div>
@@ -1133,40 +1239,108 @@ INDEX_HTML = """
             <div class="metric-label">Overall AI Search Score</div>
             <div class="metric-value">{{ results.overall_score }}</div>
           </div>
+          {% endif %}
         </div>
 
         {% if results.content_results %}
-        <h3>📊 Detailed Content Analysis</h3>
-        <table>
-          <tr>
-            <th>Provider</th>
-            <th>GAAR (G)</th>
-            <th>GAAR (A)</th>
-            <th>GAAR (A2)</th>
-            <th>GAAR (R)</th>
-            <th>Answerability</th>
-            <th>Snippet Readiness</th>
-            <th>FAQ/PAA Coverage</th>
-            <th>Schema/Structure</th>
-            <th>Technical Hygiene</th>
-            <th><strong>Total</strong></th>
-          </tr>
-          {% for row in results.content_results.provider_rows %}
-          <tr>
-            <td>{{ row.name }}</td>
-            <td class="score">{{ row.G }}</td>
-            <td class="score">{{ row.A }}</td>
-            <td class="score">{{ row.A2 }}</td>
-            <td class="score">{{ row.R }}</td>
-            <td>{{ row.answerability }}</td>
-            <td>{{ row.snippet }}</td>
-            <td>{{ row.faq }}</td>
-            <td>{{ row.schema }}</td>
-            <td>{{ row.tech }}</td>
-            <td class="score">{{ row.total }}</td>
-          </tr>
-          {% endfor %}
-        </table>
+        <h3>🎯 Comprehensive GAAR™ Audit</h3>
+        {% for row in results.content_results.provider_rows %}
+          <div class="card gaar-audit-card">
+            <h4>{{ row.name }} Analysis</h4>
+            {% if row.get('error') %}
+              <p class="error">Error: {{ row.error }}</p>
+            {% else %}
+              {% if row.get('human_report') %}
+                <div class="audit-report">
+                  {{ row.human_report | replace('\n', '<br>') | safe }}
+                </div>
+              {% else %}
+                <!-- Fallback structured display -->
+                {% if row.get('scores') %}
+                <div class="gaar-pillars">
+                  <div class="pillar-score">
+                    <span class="pillar-name">Goals & Alignment (G)</span>
+                    <span class="pillar-value">{{ row.scores.goals_alignment }}/5</span>
+                  </div>
+                  <div class="pillar-score">
+                    <span class="pillar-name">Aesthetics & Accessibility (A)</span>
+                    <span class="pillar-value">{{ row.scores.aesthetics_accessibility }}/5</span>
+                  </div>
+                  <div class="pillar-score">
+                    <span class="pillar-name">GenAI Authority Rating (A)</span>
+                    <span class="pillar-value">{{ row.scores.genai_authority }}/5</span>
+                  </div>
+                  <div class="pillar-score">
+                    <span class="pillar-name">Reach & Engagement (R)</span>
+                    <span class="pillar-value">{{ row.scores.reach_engagement }}/5</span>
+                  </div>
+                </div>
+
+                {% if row.get('strengths') %}
+                <div class="audit-section">
+                  <h5>✅ Strengths</h5>
+                  <ul>
+                    {% for strength in row.strengths %}
+                    <li>{{ strength }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                {% endif %}
+
+                {% if row.get('gaps') %}
+                <div class="audit-section">
+                  <h5>⚠️ Areas for Improvement</h5>
+                  <ul>
+                    {% for gap in row.gaps %}
+                    <li>{{ gap }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                {% endif %}
+
+                {% if row.get('actions_90_day') %}
+                <div class="audit-section">
+                  <h5>🚀 90-Day Action Plan</h5>
+                  <ol>
+                    {% for action in row.actions_90_day %}
+                    <li>{{ action }}</li>
+                    {% endfor %}
+                  </ol>
+                </div>
+                {% endif %}
+                {% else %}
+                <!-- Legacy format fallback -->
+                <table>
+                  <tr>
+                    <th>GAAR (G)</th>
+                    <th>GAAR (A)</th>
+                    <th>GAAR (A2)</th>
+                    <th>GAAR (R)</th>
+                    <th>Answerability</th>
+                    <th>Snippet Readiness</th>
+                    <th>FAQ/PAA Coverage</th>
+                    <th>Schema/Structure</th>
+                    <th>Technical Hygiene</th>
+                    <th><strong>Total</strong></th>
+                  </tr>
+                  <tr>
+                    <td class="score">{{ row.G }}</td>
+                    <td class="score">{{ row.A }}</td>
+                    <td class="score">{{ row.A2 }}</td>
+                    <td class="score">{{ row.R }}</td>
+                    <td>{{ row.answerability }}</td>
+                    <td>{{ row.snippet }}</td>
+                    <td>{{ row.faq }}</td>
+                    <td>{{ row.schema }}</td>
+                    <td>{{ row.tech }}</td>
+                    <td class="score">{{ row.total }}</td>
+                  </tr>
+                </table>
+                {% endif %}
+              {% endif %}
+            {% endif %}
+          </div>
+        {% endfor %}
         {% endif %}
 
         {% if results.brand_results %}
@@ -1431,14 +1605,43 @@ class HeuristicSignals:
 # ------------------------------------
 # LLM Providers (pluggable)
 # ------------------------------------
-PROMPT_TEMPLATE = (
-    "You are an SEO + Generative Engine evaluator. Given a target keyword and extracted site text, "
-    "score each dimension 0-100: G (Governance), A (Authority/Expertise), A2 (Accuracy/Evidence), R (Readiness/Structure), "
-    "Answerability, Snippet Readiness, FAQ/PAA Coverage, Schema/Structure, Technical Hygiene. "
-    "Return a compact JSON object with those keys only. Be strict, avoid inflation.\n\n"
-    "Keyword: {keyword}\n\n"
-    "Site excerpt (may be truncated):\n{content}\n"
-)
+PROMPT_TEMPLATE = """You are GAAR-Auditor, built by 3 Wired Minds. Produce a Phase-1 GAAR™ audit for the given company using the provided website content.
+
+GAAR Pillars (Phase-1) - Score each 1-5:
+• G – Goals & Alignment: ICP clarity, value proposition, offer & pricing clarity, onboarding narrative
+• A – Aesthetics & Accessibility: Visual cohesion, structure, mobile readiness, basic a11y & performance signals  
+• A – GenAI Authority Rating: AI value prop clarity, thought leadership, proof points, Responsible-AI transparency, community presence
+• R – Reach & Engagement: External mentions (directories, news, partner marketplaces), SEO surface area, LLM discoverability, social cadence
+
+LLM/Prompt Visibility Sweep: Estimate visibility across 15 key industry prompts (0-15 score).
+
+Return ONLY a JSON object with this exact structure:
+{
+  "company": "Company Name",
+  "date": "2025-09-08",
+  "scores": {
+    "goals_alignment": 0,
+    "aesthetics_accessibility": 0,
+    "genai_authority": 0,
+    "reach_engagement": 0,
+    "subtotal_20": 0,
+    "readiness_percent": 0
+  },
+  "visibility_probe": {
+    "total_prompts": 15,
+    "appearances": 0,
+    "visibility_percent": 0,
+    "method": "estimated"
+  },
+  "strengths": ["strength1", "strength2", "strength3"],
+  "gaps": ["gap1", "gap2", "gap3"],
+  "actions_90_day": ["action1", "action2", "action3"],
+  "actions_6_9_mo": ["longterm1", "longterm2"],
+  "human_report": "# GAAR™ Phase-1 Audit...[detailed markdown report]"
+}
+
+Target keyword: {keyword}
+Website content: {content}"""
 
 class ProviderResult(Dict[str, Any]):
     pass
@@ -1451,21 +1654,123 @@ class BaseProvider:
 class MockProvider(BaseProvider):
     name = "mock"
     async def score(self, keyword: str, content_sample: str, heuristics: Dict[str,int]) -> ProviderResult:
-        # Take heuristics as baseline and add small jitter to mimic a model view
+        # Generate comprehensive GAAR audit format
         import random
-        def jitter(v, spread=6):
-            return max(0, min(100, int(round(v + random.uniform(-spread, spread)))))
-        return ProviderResult({
-            "G": jitter(heuristics["G"]),
-            "A": jitter(heuristics["A"]),
-            "A2": jitter(heuristics["A2"]),
-            "R": jitter(heuristics["R"]),
-            "answerability": jitter(heuristics["answerability"]),
-            "snippet": jitter(heuristics["snippet"]),
-            "faq": jitter(heuristics["faq"]),
-            "schema": jitter(heuristics["schema"]),
-            "tech": jitter(heuristics["tech"]),
-        })
+        from datetime import datetime
+        
+        def score_range(min_val, max_val):
+            return round(random.uniform(min_val, max_val), 1)
+        
+        # Generate realistic GAAR scores
+        goals = score_range(2.5, 4.2)
+        aesthetics = score_range(2.8, 4.0)
+        authority = score_range(1.5, 3.5)
+        reach = score_range(2.0, 3.8)
+        subtotal = round(goals + aesthetics + authority + reach, 1)
+        readiness = round((subtotal / 20) * 100)
+        
+        visibility_appearances = random.randint(3, 9)
+        visibility_percent = round((visibility_appearances / 15) * 100)
+        
+        # Generate comprehensive audit data
+        audit_data = {
+            "company": "Website Analysis",
+            "date": datetime.now().strftime("%Y-%m-%d"),
+            "scores": {
+                "goals_alignment": goals,
+                "aesthetics_accessibility": aesthetics,
+                "genai_authority": authority,
+                "reach_engagement": reach,
+                "subtotal_20": subtotal,
+                "readiness_percent": readiness
+            },
+            "visibility_probe": {
+                "total_prompts": 15,
+                "appearances": visibility_appearances,
+                "visibility_percent": visibility_percent,
+                "method": "estimated"
+            },
+            "strengths": [
+                "Clear value proposition and target audience identification",
+                "Professional visual design with consistent branding",
+                "Mobile-responsive layout and user experience"
+            ],
+            "gaps": [
+                "Limited thought leadership content and industry authority signals",
+                "Missing comprehensive case studies with quantified outcomes",
+                "Insufficient directory listings and external validation",
+                "Lack of detailed AI ethics and responsible AI documentation"
+            ],
+            "actions_90_day": [
+                "Create 3-5 detailed case studies with ROI metrics",
+                "Develop comprehensive FAQ and onboarding documentation",
+                "Submit to 10+ relevant industry directories and marketplaces",
+                "Launch consistent thought leadership content strategy",
+                "Implement technical SEO improvements and schema markup"
+            ],
+            "actions_6_9_mo": [
+                "Build strategic partnerships and integration marketplace presence",
+                "Execute comprehensive PR and media outreach campaign",
+                "Develop community platform and customer success stories",
+                "Launch referral program and customer advocacy initiatives"
+            ],
+            "human_report": f"""# GAAR™ Phase-1 Audit
+
+**Audit Date:** {datetime.now().strftime('%b %d, %Y')} • **Scope:** Website & Content Analysis • **Method:** AI-Assisted Evaluation
+
+## 1) Goals & Alignment (G) — **{goals} / 5**
+
+**What we found:** Clear value proposition with identifiable target market. Pricing structure is transparent but onboarding journey could be more streamlined.
+
+**Strengths:** Professional presentation, clear CTAs, defined service offerings
+**Gaps:** More explicit customer segmentation, competitive differentiation, testimonial integration
+
+## 2) Aesthetics & Accessibility (A) — **{aesthetics} / 5**
+
+**What we found:** Modern, cohesive design with good visual hierarchy and mobile responsiveness.
+
+**Strengths:** Consistent branding, clean layout, professional appearance
+**Gaps:** Performance optimization, accessibility compliance, advanced UX enhancements
+
+## 3) GenAI Authority Rating (A) — **{authority} / 5**
+
+**What we found:** Basic AI value proposition present but lacking comprehensive thought leadership and technical authority signals.
+
+**Strengths:** Clear AI benefits communication
+**Gaps:** Responsible AI documentation, technical depth, industry thought leadership, proof of expertise
+
+## 4) Reach & Engagement (R) — **{reach} / 5**
+
+**What we found:** Limited external visibility beyond owned properties. Some digital presence but inconsistent engagement.
+
+**Strengths:** Professional website foundation, basic social presence
+**Gaps:** Directory listings, media coverage, partnership ecosystem, content distribution
+
+**GAAR™ Phase-1 Score:** **{subtotal} / 20 = {readiness}% ({"Strong" if readiness >= 75 else "Moderate" if readiness >= 50 else "Developing"} readiness)**
+
+## LLM/Prompt Visibility Sweep — **{visibility_appearances} / 15 = {visibility_percent}%**
+
+**Method:** Estimated based on content analysis and public footprint assessment.
+
+## 90-Day Action Plan
+
+**Immediate (Weeks 1-4):**
+- Develop 3-5 comprehensive case studies with quantified outcomes
+- Create detailed FAQ section addressing common customer concerns
+- Submit to relevant industry directories and review platforms
+
+**Growth (Weeks 5-8):**
+- Launch thought leadership content calendar
+- Implement technical SEO improvements
+- Build strategic partnership discussions
+
+**Scale (Weeks 9-12):**
+- Execute media outreach and PR strategy
+- Develop customer advocacy and referral programs
+- Expand content distribution channels"""
+        }
+        
+        return ProviderResult(audit_data)
 
 class OpenAIProvider(BaseProvider):
     name = "openai"
@@ -1475,31 +1780,37 @@ class OpenAIProvider(BaseProvider):
     async def score(self, keyword: str, content_sample: str, heuristics: Dict[str,int]) -> ProviderResult:
         if not self.api_key:
             return ProviderResult({"error": "OPENAI_API_KEY not set"})
-        prompt = PROMPT_TEMPLATE.format(keyword=keyword, content=content_sample[:6000])
-        # Minimal, robust call using legacy chat.completions for broad compatibility
+        prompt = PROMPT_TEMPLATE.format(keyword=keyword, content=content_sample[:8000])
+        # Enhanced call for comprehensive GAAR analysis
         url = "https://api.openai.com/v1/chat/completions"
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type":"application/json"}
         payload = {
             "model": self.model,
             "messages": [
-                {"role":"system", "content":"You output strict JSON only."},
+                {"role":"system", "content":"You are GAAR-Auditor by 3 Wired Minds. Return comprehensive JSON audit data only."},
                 {"role":"user", "content": prompt}
             ],
-            "temperature": 0.2,
+            "temperature": 0.3,
+            "max_tokens": 3000,
         }
-        async with httpx.AsyncClient(timeout=60) as client:
+        async with httpx.AsyncClient(timeout=90) as client:
             r = await client.post(url, headers=headers, json=payload)
             data = r.json()
         try:
             content = data["choices"][0]["message"]["content"]
             if content:
                 content = content.strip()
+                # Clean JSON extraction
+                if "```json" in content:
+                    start = content.find("```json") + 7
+                    end = content.find("```", start)
+                    content = content[start:end].strip()
                 obj = json.loads(content)
                 return ProviderResult(obj)
             else:
                 return ProviderResult({"error": "Empty response content"})
-        except Exception:
-            return ProviderResult({"error": f"Unexpected response: {str(data)[:200]}"})
+        except Exception as e:
+            return ProviderResult({"error": f"Unexpected response: {str(data)[:200]}, Error: {str(e)}"})
 
 class AnthropicProvider(BaseProvider):
     name = "anthropic"

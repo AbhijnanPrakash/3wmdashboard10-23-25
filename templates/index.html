@@ -899,6 +899,81 @@
     
     .score { 
       font-weight: 700; 
+      color: var(--3wm-green);
+    }
+    
+    /* GAAR Audit Styles */
+    .gaar-audit-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 32px;
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+      backdrop-filter: blur(10px);
+      transition: all 0.3s ease;
+    }
+    
+    .gaar-audit-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow), 0 0 25px rgba(0, 191, 255, 0.1);
+    }
+    
+    .audit-report {
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+    
+    .audit-report h1, .audit-report h2, .audit-report h3, .audit-report h4, .audit-report h5 {
+      color: var(--text);
+      margin-top: 24px;
+      margin-bottom: 12px;
+    }
+    
+    .audit-section {
+      margin: 24px 0;
+      padding: 20px;
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    
+    .audit-section h5 {
+      color: var(--text);
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    
+    .gaar-pillars {
+      margin: 20px 0;
+    }
+    
+    .pillar-score {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      transition: all 0.3s ease;
+    }
+    
+    .pillar-score:hover {
+      background: var(--card-hover);
+      border-color: var(--3wm-blue);
+    }
+    
+    .pillar-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+    
+    .pillar-value {
+      font-weight: 700;
+      color: var(--3wm-blue);
+      font-size: 18px;
     }
     
     .note { 
@@ -1053,7 +1128,38 @@
       </div>
       
       <div style="padding: 32px;">
+        <!-- GAAR Score Overview -->
         <div class="metrics-grid">
+          {% if results.content_results and results.content_results.provider_rows %}
+            {% set first_provider = results.content_results.provider_rows[0] %}
+            {% if first_provider.get('scores') %}
+            <div class="metric-card">
+              <div class="metric-label">GAAR™ Readiness</div>
+              <div class="metric-value">{{ first_provider.scores.readiness_percent }}%</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">GAAR™ Score</div>
+              <div class="metric-value">{{ first_provider.scores.subtotal_20 }}/20</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">LLM Visibility</div>
+              <div class="metric-value">{{ first_provider.visibility_probe.visibility_percent }}%</div>
+            </div>
+            {% else %}
+            <div class="metric-card">
+              <div class="metric-label">Content Optimization Score</div>
+              <div class="metric-value">{{ results.content_score if results.content_score else 'N/A' }}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Brand Visibility Score</div>
+              <div class="metric-value">{{ results.brand_gaar_score if results.brand_gaar_score else 'N/A' }}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Overall AI Search Score</div>
+              <div class="metric-value">{{ results.overall_score }}</div>
+            </div>
+            {% endif %}
+          {% else %}
           <div class="metric-card">
             <div class="metric-label">Content Optimization Score</div>
             <div class="metric-value">{{ results.content_score if results.content_score else 'N/A' }}</div>
@@ -1066,40 +1172,109 @@
             <div class="metric-label">Overall AI Search Score</div>
             <div class="metric-value">{{ results.overall_score }}</div>
           </div>
+          {% endif %}
         </div>
 
         {% if results.content_results %}
-        <h3>📊 Detailed Content Analysis</h3>
-        <table>
-          <tr>
-            <th>Provider</th>
-            <th>GAAR (G)</th>
-            <th>GAAR (A)</th>
-            <th>GAAR (A2)</th>
-            <th>GAAR (R)</th>
-            <th>Answerability</th>
-            <th>Snippet Readiness</th>
-            <th>FAQ/PAA Coverage</th>
-            <th>Schema/Structure</th>
-            <th>Technical Hygiene</th>
-            <th><strong>Total</strong></th>
-          </tr>
-          {% for row in results.content_results.provider_rows %}
-          <tr>
-            <td>{{ row.name }}</td>
-            <td class="score">{{ row.G }}</td>
-            <td class="score">{{ row.A }}</td>
-            <td class="score">{{ row.A2 }}</td>
-            <td class="score">{{ row.R }}</td>
-            <td>{{ row.answerability }}</td>
-            <td>{{ row.snippet }}</td>
-            <td>{{ row.faq }}</td>
-            <td>{{ row.schema }}</td>
-            <td>{{ row.tech }}</td>
-            <td class="score">{{ row.total }}</td>
-          </tr>
-          {% endfor %}
-        </table>
+        <h3>🎯 Comprehensive GAAR™ Audit</h3>
+        {% for row in results.content_results.provider_rows %}
+          <div class="card gaar-audit-card">
+            <h4>{{ row.name }} Analysis</h4>
+            {% if row.get('error') %}
+              <p class="error">Error: {{ row.error }}</p>
+            {% else %}
+              {% if row.get('human_report') %}
+                <div class="audit-report">
+                  {{ row.human_report | replace('
+', '<br>') | safe }}
+                </div>
+              {% else %}
+                <!-- Fallback structured display -->
+                {% if row.get('scores') %}
+                <div class="gaar-pillars">
+                  <div class="pillar-score">
+                    <span class="pillar-name">Goals & Alignment (G)</span>
+                    <span class="pillar-value">{{ row.scores.goals_alignment }}/5</span>
+                  </div>
+                  <div class="pillar-score">
+                    <span class="pillar-name">Aesthetics & Accessibility (A)</span>
+                    <span class="pillar-value">{{ row.scores.aesthetics_accessibility }}/5</span>
+                  </div>
+                  <div class="pillar-score">
+                    <span class="pillar-name">GenAI Authority Rating (A)</span>
+                    <span class="pillar-value">{{ row.scores.genai_authority }}/5</span>
+                  </div>
+                  <div class="pillar-score">
+                    <span class="pillar-name">Reach & Engagement (R)</span>
+                    <span class="pillar-value">{{ row.scores.reach_engagement }}/5</span>
+                  </div>
+                </div>
+
+                {% if row.get('strengths') %}
+                <div class="audit-section">
+                  <h5>✅ Strengths</h5>
+                  <ul>
+                    {% for strength in row.strengths %}
+                    <li>{{ strength }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                {% endif %}
+
+                {% if row.get('gaps') %}
+                <div class="audit-section">
+                  <h5>⚠️ Areas for Improvement</h5>
+                  <ul>
+                    {% for gap in row.gaps %}
+                    <li>{{ gap }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                {% endif %}
+
+                {% if row.get('actions_90_day') %}
+                <div class="audit-section">
+                  <h5>🚀 90-Day Action Plan</h5>
+                  <ol>
+                    {% for action in row.actions_90_day %}
+                    <li>{{ action }}</li>
+                    {% endfor %}
+                  </ol>
+                </div>
+                {% endif %}
+                {% else %}
+                <!-- Legacy format fallback -->
+                <table>
+                  <tr>
+                    <th>GAAR (G)</th>
+                    <th>GAAR (A)</th>
+                    <th>GAAR (A2)</th>
+                    <th>GAAR (R)</th>
+                    <th>Answerability</th>
+                    <th>Snippet Readiness</th>
+                    <th>FAQ/PAA Coverage</th>
+                    <th>Schema/Structure</th>
+                    <th>Technical Hygiene</th>
+                    <th><strong>Total</strong></th>
+                  </tr>
+                  <tr>
+                    <td class="score">{{ row.G }}</td>
+                    <td class="score">{{ row.A }}</td>
+                    <td class="score">{{ row.A2 }}</td>
+                    <td class="score">{{ row.R }}</td>
+                    <td>{{ row.answerability }}</td>
+                    <td>{{ row.snippet }}</td>
+                    <td>{{ row.faq }}</td>
+                    <td>{{ row.schema }}</td>
+                    <td>{{ row.tech }}</td>
+                    <td class="score">{{ row.total }}</td>
+                  </tr>
+                </table>
+                {% endif %}
+              {% endif %}
+            {% endif %}
+          </div>
+        {% endfor %}
         {% endif %}
 
         {% if results.brand_results %}
