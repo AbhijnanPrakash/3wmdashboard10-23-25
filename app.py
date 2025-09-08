@@ -1210,7 +1210,7 @@ INDEX_HTML = """
             </div>
             <div class="metric-card">
               <div class="metric-label">LLM Visibility</div>
-              <div class="metric-value">{{ first_provider.visibility_probe.visibility_percent }}%</div>
+              <div class="metric-value">{{ first_provider.visibility_probe.brand_mention_rate_percent }}%</div>
             </div>
             {% else %}
             <div class="metric-card">
