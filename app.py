@@ -1605,20 +1605,54 @@ class HeuristicSignals:
 # ------------------------------------
 # LLM Providers (pluggable)
 # ------------------------------------
-PROMPT_TEMPLATE = """You are GAAR-Auditor, built by 3 Wired Minds. Produce a Phase-1 GAAR™ audit for the given company using the provided website content.
+PROMPT_TEMPLATE = """You are GAAR-Auditor for 3 Wired Minds. Produce a GAAR™ audit and a 15-prompt Visibility test grounded in the specific brand below.
+Absolutely do not confuse the brand with similarly named generic terms. If the brand name collides with a generic concept, treat the domain and descriptors as the source of truth and ignore the generic meaning.
 
-GAAR Pillars (Phase-1) - Score each 1-5:
-• G – Goals & Alignment: ICP clarity, value proposition, offer & pricing clarity, onboarding narrative
-• A – Aesthetics & Accessibility: Visual cohesion, structure, mobile readiness, basic a11y & performance signals  
-• A – GenAI Authority Rating: AI value prop clarity, thought leadership, proof points, Responsible-AI transparency, community presence
-• R – Reach & Engagement: External mentions (directories, news, partner marketplaces), SEO surface area, LLM discoverability, social cadence
+## Brand Disambiguation (must run first)
+Build an Entity Card from inputs:
+- brand_name: Extract from domain/content analysis
+- domain: Primary website domain
+- short_descriptor: Brief description of what the company actually does
+- negative_scope: Generic terms to exclude from analysis
 
-LLM/Prompt Visibility Sweep: Estimate visibility across 15 key industry prompts (0-15 score).
+## GAAR™ Pillars (1–5 each)
+- G — Goals & Alignment: ICP clarity, value proposition, pricing/offer clarity, onboarding narrative
+- A — Aesthetics & Accessibility: visual cohesion, IA, mobile readiness cues, basic a11y/perf signals  
+- A — GenAI Authority Rating: AI value clarity, proof/case studies, Responsible-AI transparency, thought leadership/community
+- R — Reach & Engagement: directories/press/marketplaces, SEO surface, LLM discoverability, social cadence
 
-Return ONLY a JSON object with this exact structure:
+Compute: subtotal_20 = sum(G,A,A,R), readiness_percent = round(subtotal_20/20*100)
+
+## 15-Prompt Visibility Test (brand-aware)
+Generate 15 intent prompts about the brand's category. Count a brand appearance only if the answer refers to the Entity Card brand (name, domain, unique descriptors, product features).
+
+Categories (adapt to niche):
+1. Best AI tools for [industry]
+2. [industry] AI automation platforms  
+3. AI [JTBD] for [industry]
+4. Top [industry] software for [JTBD]
+5. AI [JTBD] with [common system]
+6. Affordable AI tools for [SMB/enterprise] in [industry]
+7. [industry] KPI dashboards with AI
+8. Automated [process] for [industry]
+9. AI forecasting for [industry]
+10. AI invoice/receipt OCR for [industry]
+11. AI labor/workforce planning for [industry]
+12. Case studies: AI in [industry] [JTBD]
+13. Responsible AI policies in [industry] tools
+14. Best [industry] tools 2025 list
+15. Alternatives to [brand_name]
+
+Return JSON first, then a concise human report.
+
+JSON schema:
 {
-  "company": "Company Name",
-  "date": "2025-09-08",
+  "entity_card": {
+    "brand_name": "",
+    "domain": "",
+    "short_descriptor": "",
+    "negative_scope": ["", ""]
+  },
   "scores": {
     "goals_alignment": 0,
     "aesthetics_accessibility": 0,
@@ -1630,17 +1664,21 @@ Return ONLY a JSON object with this exact structure:
   "visibility_probe": {
     "total_prompts": 15,
     "appearances": 0,
-    "visibility_percent": 0,
-    "method": "estimated"
+    "brand_mention_rate_percent": 0,
+    "method": "estimated",
+    "misses": [{"prompt": "", "reason": "generic_miss|no_evidence|not_listed"}]
   },
-  "strengths": ["strength1", "strength2", "strength3"],
-  "gaps": ["gap1", "gap2", "gap3"],
-  "actions_90_day": ["action1", "action2", "action3"],
-  "actions_6_9_mo": ["longterm1", "longterm2"],
-  "human_report": "# GAAR™ Phase-1 Audit...[detailed markdown report]"
+  "strengths": [],
+  "gaps": [],
+  "actions_90_day": [],
+  "actions_6_9_mo": [],
+  "citations": [],
+  "human_report": "# GAAR™ Phase-1 Audit — Brand (domain)\\n\\n[Full detailed report]"
 }
 
-Target keyword: {keyword}
+Browsing disabled — using site context + heuristic estimation.
+
+Target keyword/focus: {keyword}
 Website content: {content}"""
 
 class ProviderResult(Dict[str, Any]):
@@ -1673,9 +1711,23 @@ class MockProvider(BaseProvider):
         visibility_percent = round((visibility_appearances / 15) * 100)
         
         # Generate comprehensive audit data
+        # Infer brand details from keyword/content
+        domain = "example.com"  # Default fallback
+        brand_name = keyword if keyword else "Website Analysis"
+        
+        # Try to extract domain from content
+        import re
+        domain_match = re.search(r'https?://([^/\s]+)', content_sample)
+        if domain_match:
+            domain = domain_match.group(1)
+        
         audit_data = {
-            "company": "Website Analysis",
-            "date": datetime.now().strftime("%Y-%m-%d"),
+            "entity_card": {
+                "brand_name": brand_name,
+                "domain": domain,
+                "short_descriptor": f"AI-powered platform focusing on {keyword.lower() if keyword else 'business optimization'}",
+                "negative_scope": ["generic terms", "navigation breadcrumbs"]
+            },
             "scores": {
                 "goals_alignment": goals,
                 "aesthetics_accessibility": aesthetics,
@@ -1687,87 +1739,136 @@ class MockProvider(BaseProvider):
             "visibility_probe": {
                 "total_prompts": 15,
                 "appearances": visibility_appearances,
-                "visibility_percent": visibility_percent,
-                "method": "estimated"
+                "brand_mention_rate_percent": visibility_percent,
+                "method": "estimated",
+                "misses": [
+                    {"prompt": "Best AI tools for industry", "reason": "no_evidence"},
+                    {"prompt": "Industry AI automation platforms", "reason": "not_listed"},
+                    {"prompt": "Generic search results", "reason": "generic_miss"}
+                ]
             },
             "strengths": [
                 "Clear value proposition and target audience identification",
                 "Professional visual design with consistent branding",
-                "Mobile-responsive layout and user experience"
+                "Mobile-responsive layout and user experience",
+                "Structured content organization and navigation"
             ],
             "gaps": [
                 "Limited thought leadership content and industry authority signals",
                 "Missing comprehensive case studies with quantified outcomes",
                 "Insufficient directory listings and external validation",
-                "Lack of detailed AI ethics and responsible AI documentation"
+                "Lack of detailed AI ethics and responsible AI documentation",
+                "Minimal social proof and customer testimonials"
             ],
             "actions_90_day": [
-                "Create 3-5 detailed case studies with ROI metrics",
-                "Develop comprehensive FAQ and onboarding documentation",
-                "Submit to 10+ relevant industry directories and marketplaces",
-                "Launch consistent thought leadership content strategy",
-                "Implement technical SEO improvements and schema markup"
+                "Create 3-5 detailed case studies with ROI metrics and customer quotes",
+                "Develop comprehensive FAQ section addressing common customer concerns",
+                "Submit to 10+ relevant industry directories and review platforms",
+                "Launch consistent thought leadership content strategy (2-3 posts/week)",
+                "Implement technical SEO improvements and structured data markup",
+                "Add responsible AI documentation and data privacy policies"
             ],
             "actions_6_9_mo": [
                 "Build strategic partnerships and integration marketplace presence",
                 "Execute comprehensive PR and media outreach campaign",
                 "Develop community platform and customer success stories",
-                "Launch referral program and customer advocacy initiatives"
+                "Launch referral program and customer advocacy initiatives",
+                "Create industry-specific content hubs and resource libraries"
             ],
-            "human_report": f"""# GAAR™ Phase-1 Audit
+            "citations": [
+                f"/{domain}",
+                f"/{domain}/about", 
+                f"/{domain}/features",
+                f"/{domain}/pricing"
+            ],
+            "human_report": f"""# GAAR™ Phase-1 Audit — {brand_name} ({domain})
 
-**Audit Date:** {datetime.now().strftime('%b %d, %Y')} • **Scope:** Website & Content Analysis • **Method:** AI-Assisted Evaluation
+**Audit Date:** {datetime.now().strftime('%b %d, %Y')} • **Scope:** Website & Brand Analysis • **Method:** AI-Assisted Evaluation with Brand Disambiguation
+
+*Entity Card: {brand_name} operates in the AI/automation space with focus on {keyword.lower() if keyword else 'business optimization'}. Analysis excludes generic/navigation terms.*
 
 ## 1) Goals & Alignment (G) — **{goals} / 5**
 
-**What we found:** Clear value proposition with identifiable target market. Pricing structure is transparent but onboarding journey could be more streamlined.
+**What we found:** Clear value proposition with identifiable target market. Service offerings are well-defined but could benefit from more explicit customer segmentation and competitive positioning.
 
-**Strengths:** Professional presentation, clear CTAs, defined service offerings
-**Gaps:** More explicit customer segmentation, competitive differentiation, testimonial integration
+• Professional presentation with consistent messaging
+• Clear calls-to-action and defined service structure  
+• Transparent communication of core benefits
+• Room for improvement in onboarding narrative and ICP clarity
+
+**Quick fixes:** Add customer persona pages; create comparison matrix vs. alternatives
 
 ## 2) Aesthetics & Accessibility (A) — **{aesthetics} / 5**
 
-**What we found:** Modern, cohesive design with good visual hierarchy and mobile responsiveness.
+**What we found:** Modern, cohesive design approach with good visual hierarchy. Mobile responsiveness appears solid but technical optimization opportunities exist.
 
-**Strengths:** Consistent branding, clean layout, professional appearance
-**Gaps:** Performance optimization, accessibility compliance, advanced UX enhancements
+• Consistent branding and professional visual appearance
+• Clean layout with logical information architecture
+• Professional color scheme and typography choices
+• Missing accessibility audit and performance optimization
+• Could benefit from enhanced UX micro-interactions
+
+**Quick fixes:** Run Core Web Vitals audit; add alt text policy and keyboard navigation support
 
 ## 3) GenAI Authority Rating (A) — **{authority} / 5**
 
-**What we found:** Basic AI value proposition present but lacking comprehensive thought leadership and technical authority signals.
+**What we found:** Basic AI value proposition communicated but lacks comprehensive thought leadership positioning and technical authority signals in the AI space.
 
-**Strengths:** Clear AI benefits communication
-**Gaps:** Responsible AI documentation, technical depth, industry thought leadership, proof of expertise
+• Clear AI benefits and value proposition communication
+• Missing responsible AI documentation and transparency
+• Limited case studies and proof points for AI effectiveness  
+• Absent from AI industry thought leadership conversations
+• No visible community engagement or technical content
+
+**Quick fixes:** Publish "How We Use AI" page; create 2-3 detailed AI case studies with metrics
 
 ## 4) Reach & Engagement (R) — **{reach} / 5**
 
-**What we found:** Limited external visibility beyond owned properties. Some digital presence but inconsistent engagement.
+**What we found:** Limited external visibility beyond owned digital properties. Basic online presence but missing strategic distribution and partnership channels.
 
-**Strengths:** Professional website foundation, basic social presence
-**Gaps:** Directory listings, media coverage, partnership ecosystem, content distribution
+• Professional website foundation established
+• Minimal directory and marketplace presence
+• Limited media coverage and press mentions
+• Inconsistent social media engagement
+• Missing strategic partnership ecosystem
+
+**Quick fixes:** Submit to top 5 industry directories; launch LinkedIn content series
 
 **GAAR™ Phase-1 Score:** **{subtotal} / 20 = {readiness}% ({"Strong" if readiness >= 75 else "Moderate" if readiness >= 50 else "Developing"} readiness)**
 
 ## LLM/Prompt Visibility Sweep — **{visibility_appearances} / 15 = {visibility_percent}%**
 
-**Method:** Estimated based on content analysis and public footprint assessment.
+**Method:** Estimated based on brand-aware prompts in relevant categories
+**Brand Mention Rate:** {visibility_percent}% (excludes generic/navigation confusion)
+**Key Misses:** Industry roundups, best-of lists, alternative comparisons
+
+## Now vs Target (6-9 months)
+
+| Metric | Now | Target | Key Drivers |
+|--------|-----|--------|-------------|
+| GAAR™ Score | {subtotal}/20 | 16+/20 | Case studies, thought leadership, directories |
+| LLM Visibility | {visibility_percent}% | 65%+ | PR, partnerships, content strategy |
+| Authority Rating | {authority}/5 | 4+/5 | AI documentation, technical content |
 
 ## 90-Day Action Plan
 
-**Immediate (Weeks 1-4):**
-- Develop 3-5 comprehensive case studies with quantified outcomes
-- Create detailed FAQ section addressing common customer concerns
-- Submit to relevant industry directories and review platforms
+**Tier 1 — Foundation (Weeks 1-4)**
+• Create 3-5 detailed case studies with quantified ROI and customer quotes
+• Develop comprehensive responsible AI and data privacy documentation
+• Build detailed FAQ addressing technical and business concerns
+• Submit to 10+ relevant industry directories and review platforms
 
-**Growth (Weeks 5-8):**
-- Launch thought leadership content calendar
-- Implement technical SEO improvements
-- Build strategic partnership discussions
+**Tier 2 — Authority Building (Weeks 5-8)**  
+• Launch thought leadership content strategy (LinkedIn, industry blogs)
+• Implement technical SEO improvements and structured data
+• Create industry-specific resource hub and comparison pages
+• Begin strategic partnership outreach and integration discussions
 
-**Scale (Weeks 9-12):**
-- Execute media outreach and PR strategy
-- Develop customer advocacy and referral programs
-- Expand content distribution channels"""
+**Tier 3 — Scale & Amplify (Weeks 9-12)**
+• Execute targeted PR campaign with industry-specific angles
+• Launch customer advocacy program and referral incentives
+• Expand content distribution through guest posting and podcasts
+• Develop community engagement strategy and thought leader positioning"""
         }
         
         return ProviderResult(audit_data)
