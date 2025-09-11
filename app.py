@@ -1201,8 +1201,8 @@ INDEX_HTML = """
             {% set first_provider = results.content_results.provider_rows[0] %}
             {% if first_provider.get('scores') %}
             <div class="metric-card">
-              <div class="metric-label">GAAR™ Readiness</div>
-              <div class="metric-value">{{ first_provider.scores.readiness_percent }}%</div>
+              <div class="metric-label">Total AI Readiness</div>
+              <div class="metric-value">{{ first_provider.scores.total_score }}/100</div>
             </div>
             <div class="metric-card">
               <div class="metric-label">GAAR™ Score</div>
@@ -1721,6 +1721,23 @@ class MockProvider(BaseProvider):
         if domain_match:
             domain = domain_match.group(1)
         
+        # Additional GAAR metrics for comprehensive reporting
+        answerability = random.randint(20, 80)
+        snippet_readiness = random.randint(30, 85) 
+        faq_coverage = random.randint(10, 70)
+        schema_structure = random.randint(40, 95)
+        technical_hygiene = random.randint(35, 75)
+        
+        # Convert 1-5 scores to 0-100 scale for display
+        goals_percent = round((goals / 5) * 100)
+        aesthetics_percent = round((aesthetics / 5) * 100)
+        authority_percent = round((authority / 5) * 100)
+        reach_percent = round((reach / 5) * 100)
+        
+        # Calculate weighted total score
+        total_score = round((goals_percent + aesthetics_percent + authority_percent + reach_percent + 
+                           answerability + snippet_readiness + faq_coverage + schema_structure + technical_hygiene) / 9)
+        
         audit_data = {
             "entity_card": {
                 "brand_name": brand_name,
@@ -1734,7 +1751,17 @@ class MockProvider(BaseProvider):
                 "genai_authority": authority,
                 "reach_engagement": reach,
                 "subtotal_20": subtotal,
-                "readiness_percent": readiness
+                "readiness_percent": readiness,
+                "goals_percent": goals_percent,
+                "aesthetics_percent": aesthetics_percent,
+                "authority_percent": authority_percent,  
+                "reach_percent": reach_percent,
+                "answerability": answerability,
+                "snippet_readiness": snippet_readiness,
+                "faq_coverage": faq_coverage,
+                "schema_structure": schema_structure,
+                "technical_hygiene": technical_hygiene,
+                "total_score": total_score
             },
             "visibility_probe": {
                 "total_prompts": 15,
@@ -1781,94 +1808,32 @@ class MockProvider(BaseProvider):
                 f"/{domain}/features",
                 f"/{domain}/pricing"
             ],
-            "human_report": f"""# GAAR™ Phase-1 Audit — {brand_name} ({domain})
+            "human_report": f"""**Executive Summary**
+{brand_name} shows {"strong" if total_score >= 80 else "good" if total_score >= 60 else "mid" if total_score >= 40 else "low"} AI search readiness with a total score of {total_score}/100, indicating {"excellent foundation for AI visibility" if total_score >= 80 else "solid groundwork with key optimization opportunities" if total_score >= 60 else "moderate baseline requiring focused improvements" if total_score >= 40 else "significant development needed across multiple areas"}.
 
-**Audit Date:** {datetime.now().strftime('%b %d, %Y')} • **Scope:** Website & Brand Analysis • **Method:** AI-Assisted Evaluation with Brand Disambiguation
+**GAAR (G) – Goals & Alignment ({goals_percent})**
+Clarity of ICP, value proposition, offer/pricing, onboarding narrative. Your score reflects {"strong" if goals_percent >= 80 else "good" if goals_percent >= 60 else "mid" if goals_percent >= 30 else "low"} alignment — {"clear messaging and defined target market" if goals_percent >= 60 else "basic value proposition present but needs refinement" if goals_percent >= 30 else "unclear positioning and target audience definition"}.
 
-*Entity Card: {brand_name} operates in the AI/automation space with focus on {keyword.lower() if keyword else 'business optimization'}. Analysis excludes generic/navigation terms.*
+**GAAR (A) – Aesthetics & Accessibility ({aesthetics_percent})**
+Visual cohesion, information hierarchy, mobile readiness, accessibility & performance cues. Your {"strong" if aesthetics_percent >= 80 else "good" if aesthetics_percent >= 60 else "mid" if aesthetics_percent >= 30 else "low"} score indicates {"excellent design and user experience standards" if aesthetics_percent >= 80 else "solid visual presentation with minor optimization needs" if aesthetics_percent >= 60 else "acceptable design but missing accessibility and performance elements" if aesthetics_percent >= 30 else "significant design and usability improvements required"}.
 
-## 1) Goals & Alignment (G) — **{goals} / 5**
+**GAAR (A2) – GenAI Authority ({authority_percent})**
+AI value clarity, case studies/proof, Responsible-AI transparency, thought leadership/community. This {"strong" if authority_percent >= 80 else "good" if authority_percent >= 60 else "mid" if authority_percent >= 30 else "low"} score shows {"established AI thought leadership and proof points" if authority_percent >= 80 else "growing AI authority with some documentation" if authority_percent >= 60 else "basic AI value communication but limited authority signals" if authority_percent >= 30 else "minimal AI expertise demonstration and transparency"}.
 
-**What we found:** Clear value proposition with identifiable target market. Service offerings are well-defined but could benefit from more explicit customer segmentation and competitive positioning.
+**GAAR (R) – Reach & Engagement ({reach_percent})**
+External mentions (directories/press), SEO surface area, LLM discoverability, social cadence. Your {"strong" if reach_percent >= 80 else "good" if reach_percent >= 60 else "mid" if reach_percent >= 30 else "low"} reach reflects {"broad market presence and consistent engagement" if reach_percent >= 80 else "solid external visibility with room for expansion" if reach_percent >= 60 else "limited but growing external presence" if reach_percent >= 30 else "minimal external visibility and engagement"}.
 
-• Professional presentation with consistent messaging
-• Clear calls-to-action and defined service structure  
-• Transparent communication of core benefits
-• Room for improvement in onboarding narrative and ICP clarity
+**Answerability ({answerability}):** {"Strong" if answerability >= 80 else "Good" if answerability >= 60 else "Mid" if answerability >= 30 else "Low"} — How well LLMs can directly answer questions about your brand.
+**Snippet Readiness ({snippet_readiness}):** {"Strong" if snippet_readiness >= 80 else "Good" if snippet_readiness >= 60 else "Mid" if snippet_readiness >= 30 else "Low"} — Content structure for featured snippets/AI answers.
+**FAQ/PAA Coverage ({faq_coverage}):** {"Strong" if faq_coverage >= 80 else "Good" if faq_coverage >= 60 else "Mid" if faq_coverage >= 30 else "Low"} — Presence and schema of FAQs mapping to "People Also Ask."
+**Schema/Structure ({schema_structure}):** {"Strong" if schema_structure >= 80 else "Good" if schema_structure >= 60 else "Mid" if schema_structure >= 30 else "Low"} — Structured data correctness (Organization, Product, FAQ).
+**Technical Hygiene ({technical_hygiene}):** {"Strong" if technical_hygiene >= 80 else "Good" if technical_hygiene >= 60 else "Mid" if technical_hygiene >= 30 else "Low"} — Core Web Vitals, indexing, sitemap/robots, broken links.
 
-**Quick fixes:** Add customer persona pages; create comparison matrix vs. alternatives
-
-## 2) Aesthetics & Accessibility (A) — **{aesthetics} / 5**
-
-**What we found:** Modern, cohesive design approach with good visual hierarchy. Mobile responsiveness appears solid but technical optimization opportunities exist.
-
-• Consistent branding and professional visual appearance
-• Clean layout with logical information architecture
-• Professional color scheme and typography choices
-• Missing accessibility audit and performance optimization
-• Could benefit from enhanced UX micro-interactions
-
-**Quick fixes:** Run Core Web Vitals audit; add alt text policy and keyboard navigation support
-
-## 3) GenAI Authority Rating (A) — **{authority} / 5**
-
-**What we found:** Basic AI value proposition communicated but lacks comprehensive thought leadership positioning and technical authority signals in the AI space.
-
-• Clear AI benefits and value proposition communication
-• Missing responsible AI documentation and transparency
-• Limited case studies and proof points for AI effectiveness  
-• Absent from AI industry thought leadership conversations
-• No visible community engagement or technical content
-
-**Quick fixes:** Publish "How We Use AI" page; create 2-3 detailed AI case studies with metrics
-
-## 4) Reach & Engagement (R) — **{reach} / 5**
-
-**What we found:** Limited external visibility beyond owned digital properties. Basic online presence but missing strategic distribution and partnership channels.
-
-• Professional website foundation established
-• Minimal directory and marketplace presence
-• Limited media coverage and press mentions
-• Inconsistent social media engagement
-• Missing strategic partnership ecosystem
-
-**Quick fixes:** Submit to top 5 industry directories; launch LinkedIn content series
-
-**GAAR™ Phase-1 Score:** **{subtotal} / 20 = {readiness}% ({"Strong" if readiness >= 75 else "Moderate" if readiness >= 50 else "Developing"} readiness)**
-
-## LLM/Prompt Visibility Sweep — **{visibility_appearances} / 15 = {visibility_percent}%**
-
-**Method:** Estimated based on brand-aware prompts in relevant categories
-**Brand Mention Rate:** {visibility_percent}% (excludes generic/navigation confusion)
-**Key Misses:** Industry roundups, best-of lists, alternative comparisons
-
-## Now vs Target (6-9 months)
-
-| Metric | Now | Target | Key Drivers |
-|--------|-----|--------|-------------|
-| GAAR™ Score | {subtotal}/20 | 16+/20 | Case studies, thought leadership, directories |
-| LLM Visibility | {visibility_percent}% | 65%+ | PR, partnerships, content strategy |
-| Authority Rating | {authority}/5 | 4+/5 | AI documentation, technical content |
-
-## 90-Day Action Plan
-
-**Tier 1 — Foundation (Weeks 1-4)**
-• Create 3-5 detailed case studies with quantified ROI and customer quotes
-• Develop comprehensive responsible AI and data privacy documentation
-• Build detailed FAQ addressing technical and business concerns
-• Submit to 10+ relevant industry directories and review platforms
-
-**Tier 2 — Authority Building (Weeks 5-8)**  
-• Launch thought leadership content strategy (LinkedIn, industry blogs)
-• Implement technical SEO improvements and structured data
-• Create industry-specific resource hub and comparison pages
-• Begin strategic partnership outreach and integration discussions
-
-**Tier 3 — Scale & Amplify (Weeks 9-12)**
-• Execute targeted PR campaign with industry-specific angles
-• Launch customer advocacy program and referral incentives
-• Expand content distribution through guest posting and podcasts
-• Develop community engagement strategy and thought leader positioning"""
+**Top 4 Priorities (30–60 days)**
+• {"Expand case studies and proof points" if authority_percent < 60 else "Optimize FAQ schema and PAA coverage" if faq_coverage < 60 else "Improve technical performance metrics" if technical_hygiene < 60 else "Scale content distribution strategy"}
+• {"Submit to key industry directories" if reach_percent < 60 else "Enhance snippet-ready content structure" if snippet_readiness < 60 else "Add comprehensive accessibility audit" if aesthetics_percent < 70 else "Launch thought leadership content series"}
+• {"Clarify value proposition and ICP" if goals_percent < 60 else "Implement structured data markup" if schema_structure < 70 else "Build external backlink profile" if reach_percent < 70 else "Create AI transparency documentation"}
+• {"Launch consistent social engagement" if reach_percent < 50 else "Optimize Core Web Vitals performance" if technical_hygiene < 70 else "Develop customer success stories" if authority_percent < 70 else "Execute strategic partnership outreach"}"""
         }
         
         return ProviderResult(audit_data)

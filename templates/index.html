@@ -1134,8 +1134,8 @@
             {% set first_provider = results.content_results.provider_rows[0] %}
             {% if first_provider.get('scores') %}
             <div class="metric-card">
-              <div class="metric-label">GAAR™ Readiness</div>
-              <div class="metric-value">{{ first_provider.scores.readiness_percent }}%</div>
+              <div class="metric-label">Total AI Readiness</div>
+              <div class="metric-value">{{ first_provider.scores.total_score }}/100</div>
             </div>
             <div class="metric-card">
               <div class="metric-label">GAAR™ Score</div>
@@ -1143,7 +1143,7 @@
             </div>
             <div class="metric-card">
               <div class="metric-label">LLM Visibility</div>
-              <div class="metric-value">{{ first_provider.visibility_probe.visibility_percent }}%</div>
+              <div class="metric-value">{{ first_provider.visibility_probe.brand_mention_rate_percent }}%</div>
             </div>
             {% else %}
             <div class="metric-card">
