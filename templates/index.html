@@ -1175,6 +1175,64 @@
           {% endif %}
         </div>
 
+        <!-- Individual Score Explanations -->
+        {% if results.content_results and results.content_results.provider_rows %}
+        {% set first_provider = results.content_results.provider_rows[0] %}
+        {% if first_provider.get('scores') %}
+        <div class="card" style="margin-top: 24px;">
+          <h3>📊 Score Breakdown & Explanations</h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 16px;">
+            
+            <div class="audit-section">
+              <h5>Goals & Alignment (G): {{ first_provider.scores.goals_alignment }}/5</h5>
+              <p>Measures clarity of your ideal customer profile, value proposition, pricing structure, and onboarding narrative. Higher scores indicate clear messaging that helps AI systems understand exactly what you offer and to whom.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Aesthetics & Accessibility (A): {{ first_provider.scores.aesthetics_accessibility }}/5</h5>
+              <p>Evaluates visual design cohesion, information hierarchy, mobile responsiveness, accessibility compliance, and performance indicators. AI systems increasingly factor user experience signals into their recommendations.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>GenAI Authority (A2): {{ first_provider.scores.genai_authority }}/5</h5>
+              <p>Assesses how well you communicate AI value, showcase case studies and proof points, maintain responsible AI transparency, and demonstrate thought leadership. Builds trust with both users and AI systems.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Reach & Engagement (R): {{ first_provider.scores.reach_engagement }}/5</h5>
+              <p>Measures external mentions in directories and press, SEO surface area, discoverability by language models, and social media engagement. External signals help AI understand your market relevance and authority.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Answerability: {{ first_provider.scores.answerability }}/100</h5>
+              <p>How effectively AI systems can provide direct, accurate answers about your brand, services, and expertise when users ask relevant questions.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Snippet Readiness: {{ first_provider.scores.snippet_readiness }}/100</h5>
+              <p>Content structure optimization for featured snippets and AI-generated answers, including clear headings, concise explanations, and scannable formatting.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>FAQ Coverage: {{ first_provider.scores.faq_coverage }}/100</h5>
+              <p>Presence and proper schema markup of frequently asked questions that map to "People Also Ask" queries related to your industry and services.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Schema & Structure: {{ first_provider.scores.schema_structure }}/100</h5>
+              <p>Implementation and correctness of structured data markup including Organization, Product, FAQ, and other relevant schema types that help AI systems understand your content.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Technical Hygiene: {{ first_provider.scores.technical_hygiene }}/100</h5>
+              <p>Core Web Vitals performance, proper indexing signals, sitemap and robots.txt configuration, and absence of broken links or technical issues that could impact AI system crawling.</p>
+            </div>
+            
+          </div>
+        </div>
+        {% endif %}
+        {% endif %}
+
         {% if results.content_results %}
         <h3>🎯 Comprehensive GAAR™ Audit</h3>
         {% for row in results.content_results.provider_rows %}

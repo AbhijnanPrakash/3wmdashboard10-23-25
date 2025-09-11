@@ -1242,6 +1242,64 @@ INDEX_HTML = """
           {% endif %}
         </div>
 
+        <!-- Individual Score Explanations -->
+        {% if results.content_results and results.content_results.provider_rows %}
+        {% set first_provider = results.content_results.provider_rows[0] %}
+        {% if first_provider.get('scores') %}
+        <div class="card" style="margin-top: 24px;">
+          <h3>📊 Score Breakdown & Explanations</h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 16px;">
+            
+            <div class="audit-section">
+              <h5>Goals & Alignment (G): {{ first_provider.scores.goals_alignment }}/5</h5>
+              <p>Measures clarity of your ideal customer profile, value proposition, pricing structure, and onboarding narrative. Higher scores indicate clear messaging that helps AI systems understand exactly what you offer and to whom.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Aesthetics & Accessibility (A): {{ first_provider.scores.aesthetics_accessibility }}/5</h5>
+              <p>Evaluates visual design cohesion, information hierarchy, mobile responsiveness, accessibility compliance, and performance indicators. AI systems increasingly factor user experience signals into their recommendations.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>GenAI Authority (A2): {{ first_provider.scores.genai_authority }}/5</h5>
+              <p>Assesses how well you communicate AI value, showcase case studies and proof points, maintain responsible AI transparency, and demonstrate thought leadership. Builds trust with both users and AI systems.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Reach & Engagement (R): {{ first_provider.scores.reach_engagement }}/5</h5>
+              <p>Measures external mentions in directories and press, SEO surface area, discoverability by language models, and social media engagement. External signals help AI understand your market relevance and authority.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Answerability: {{ first_provider.scores.answerability }}/100</h5>
+              <p>How effectively AI systems can provide direct, accurate answers about your brand, services, and expertise when users ask relevant questions.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Snippet Readiness: {{ first_provider.scores.snippet_readiness }}/100</h5>
+              <p>Content structure optimization for featured snippets and AI-generated answers, including clear headings, concise explanations, and scannable formatting.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>FAQ Coverage: {{ first_provider.scores.faq_coverage }}/100</h5>
+              <p>Presence and proper schema markup of frequently asked questions that map to "People Also Ask" queries related to your industry and services.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Schema & Structure: {{ first_provider.scores.schema_structure }}/100</h5>
+              <p>Implementation and correctness of structured data markup including Organization, Product, FAQ, and other relevant schema types that help AI systems understand your content.</p>
+            </div>
+            
+            <div class="audit-section">
+              <h5>Technical Hygiene: {{ first_provider.scores.technical_hygiene }}/100</h5>
+              <p>Core Web Vitals performance, proper indexing signals, sitemap and robots.txt configuration, and absence of broken links or technical issues that could impact AI system crawling.</p>
+            </div>
+            
+          </div>
+        </div>
+        {% endif %}
+        {% endif %}
+
         {% if results.content_results %}
         <h3>🎯 Comprehensive GAAR™ Audit</h3>
         {% for row in results.content_results.provider_rows %}
@@ -1808,28 +1866,29 @@ class MockProvider(BaseProvider):
                 f"/{domain}/features",
                 f"/{domain}/pricing"
             ],
-            "human_report": f"""**Executive Summary**
+            "human_report": f"""Executive Summary
 {brand_name} shows {"strong" if total_score >= 80 else "good" if total_score >= 60 else "mid" if total_score >= 40 else "low"} AI search readiness with a total score of {total_score}/100, indicating {"excellent foundation for AI visibility" if total_score >= 80 else "solid groundwork with key optimization opportunities" if total_score >= 60 else "moderate baseline requiring focused improvements" if total_score >= 40 else "significant development needed across multiple areas"}.
 
-**GAAR (G) – Goals & Alignment ({goals_percent})**
-Clarity of ICP, value proposition, offer/pricing, onboarding narrative. Your score reflects {"strong" if goals_percent >= 80 else "good" if goals_percent >= 60 else "mid" if goals_percent >= 30 else "low"} alignment — {"clear messaging and defined target market" if goals_percent >= 60 else "basic value proposition present but needs refinement" if goals_percent >= 30 else "unclear positioning and target audience definition"}.
+GAAR (G) – Goals & Alignment ({goals_percent})
+This pillar measures clarity of ICP, value proposition, offer/pricing, onboarding narrative. Your score reflects {"strong" if goals_percent >= 80 else "good" if goals_percent >= 60 else "mid" if goals_percent >= 30 else "low"} alignment — {"clear messaging and defined target market" if goals_percent >= 60 else "basic value proposition present but needs refinement" if goals_percent >= 30 else "unclear positioning and target audience definition"}. Strong alignment helps AI systems understand exactly what you offer and to whom.
 
-**GAAR (A) – Aesthetics & Accessibility ({aesthetics_percent})**
-Visual cohesion, information hierarchy, mobile readiness, accessibility & performance cues. Your {"strong" if aesthetics_percent >= 80 else "good" if aesthetics_percent >= 60 else "mid" if aesthetics_percent >= 30 else "low"} score indicates {"excellent design and user experience standards" if aesthetics_percent >= 80 else "solid visual presentation with minor optimization needs" if aesthetics_percent >= 60 else "acceptable design but missing accessibility and performance elements" if aesthetics_percent >= 30 else "significant design and usability improvements required"}.
+GAAR (A) – Aesthetics & Accessibility ({aesthetics_percent})
+This pillar evaluates visual cohesion, information hierarchy, mobile readiness, accessibility & performance cues. Your {"strong" if aesthetics_percent >= 80 else "good" if aesthetics_percent >= 60 else "mid" if aesthetics_percent >= 30 else "low"} score indicates {"excellent design and user experience standards" if aesthetics_percent >= 80 else "solid visual presentation with minor optimization needs" if aesthetics_percent >= 60 else "acceptable design but missing accessibility and performance elements" if aesthetics_percent >= 30 else "significant design and usability improvements required"}. AI systems increasingly factor user experience signals into their recommendations.
 
-**GAAR (A2) – GenAI Authority ({authority_percent})**
-AI value clarity, case studies/proof, Responsible-AI transparency, thought leadership/community. This {"strong" if authority_percent >= 80 else "good" if authority_percent >= 60 else "mid" if authority_percent >= 30 else "low"} score shows {"established AI thought leadership and proof points" if authority_percent >= 80 else "growing AI authority with some documentation" if authority_percent >= 60 else "basic AI value communication but limited authority signals" if authority_percent >= 30 else "minimal AI expertise demonstration and transparency"}.
+GAAR (A2) – GenAI Authority ({authority_percent})
+This pillar assesses AI value clarity, case studies/proof, Responsible-AI transparency, thought leadership/community. This {"strong" if authority_percent >= 80 else "good" if authority_percent >= 60 else "mid" if authority_percent >= 30 else "low"} score shows {"established AI thought leadership and proof points" if authority_percent >= 80 else "growing AI authority with some documentation" if authority_percent >= 60 else "basic AI value communication but limited authority signals" if authority_percent >= 30 else "minimal AI expertise demonstration and transparency"}. Demonstrating AI competency builds trust with both users and AI systems.
 
-**GAAR (R) – Reach & Engagement ({reach_percent})**
-External mentions (directories/press), SEO surface area, LLM discoverability, social cadence. Your {"strong" if reach_percent >= 80 else "good" if reach_percent >= 60 else "mid" if reach_percent >= 30 else "low"} reach reflects {"broad market presence and consistent engagement" if reach_percent >= 80 else "solid external visibility with room for expansion" if reach_percent >= 60 else "limited but growing external presence" if reach_percent >= 30 else "minimal external visibility and engagement"}.
+GAAR (R) – Reach & Engagement ({reach_percent})
+This pillar measures external mentions (directories/press), SEO surface area, LLM discoverability, social cadence. Your {"strong" if reach_percent >= 80 else "good" if reach_percent >= 60 else "mid" if reach_percent >= 30 else "low"} reach reflects {"broad market presence and consistent engagement" if reach_percent >= 80 else "solid external visibility with room for expansion" if reach_percent >= 60 else "limited but growing external presence" if reach_percent >= 30 else "minimal external visibility and engagement"}. External signals help AI systems understand your market relevance and authority.
 
-**Answerability ({answerability}):** {"Strong" if answerability >= 80 else "Good" if answerability >= 60 else "Mid" if answerability >= 30 else "Low"} — How well LLMs can directly answer questions about your brand.
-**Snippet Readiness ({snippet_readiness}):** {"Strong" if snippet_readiness >= 80 else "Good" if snippet_readiness >= 60 else "Mid" if snippet_readiness >= 30 else "Low"} — Content structure for featured snippets/AI answers.
-**FAQ/PAA Coverage ({faq_coverage}):** {"Strong" if faq_coverage >= 80 else "Good" if faq_coverage >= 60 else "Mid" if faq_coverage >= 30 else "Low"} — Presence and schema of FAQs mapping to "People Also Ask."
-**Schema/Structure ({schema_structure}):** {"Strong" if schema_structure >= 80 else "Good" if schema_structure >= 60 else "Mid" if schema_structure >= 30 else "Low"} — Structured data correctness (Organization, Product, FAQ).
-**Technical Hygiene ({technical_hygiene}):** {"Strong" if technical_hygiene >= 80 else "Good" if technical_hygiene >= 60 else "Mid" if technical_hygiene >= 30 else "Low"} — Core Web Vitals, indexing, sitemap/robots, broken links.
+Additional Technical Metrics
+Answerability ({answerability}): {"Strong" if answerability >= 80 else "Good" if answerability >= 60 else "Mid" if answerability >= 30 else "Low"} — How well AI systems can directly answer questions about your brand and services.
+Snippet Readiness ({snippet_readiness}): {"Strong" if snippet_readiness >= 80 else "Good" if snippet_readiness >= 60 else "Mid" if snippet_readiness >= 30 else "Low"} — Content structure optimized for featured snippets and AI answers.
+FAQ/PAA Coverage ({faq_coverage}): {"Strong" if faq_coverage >= 80 else "Good" if faq_coverage >= 60 else "Mid" if faq_coverage >= 30 else "Low"} — Presence and schema of FAQs mapping to "People Also Ask" queries.
+Schema/Structure ({schema_structure}): {"Strong" if schema_structure >= 80 else "Good" if schema_structure >= 60 else "Mid" if schema_structure >= 30 else "Low"} — Structured data correctness (Organization, Product, FAQ schema).
+Technical Hygiene ({technical_hygiene}): {"Strong" if technical_hygiene >= 80 else "Good" if technical_hygiene >= 60 else "Mid" if technical_hygiene >= 30 else "Low"} — Core Web Vitals, indexing, sitemap/robots, broken links.
 
-**Top 4 Priorities (30–60 days)**
+Top 4 Priorities (30–60 days)
 • {"Expand case studies and proof points" if authority_percent < 60 else "Optimize FAQ schema and PAA coverage" if faq_coverage < 60 else "Improve technical performance metrics" if technical_hygiene < 60 else "Scale content distribution strategy"}
 • {"Submit to key industry directories" if reach_percent < 60 else "Enhance snippet-ready content structure" if snippet_readiness < 60 else "Add comprehensive accessibility audit" if aesthetics_percent < 70 else "Launch thought leadership content series"}
 • {"Clarify value proposition and ICP" if goals_percent < 60 else "Implement structured data markup" if schema_structure < 70 else "Build external backlink profile" if reach_percent < 70 else "Create AI transparency documentation"}
