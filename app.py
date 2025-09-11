@@ -2581,12 +2581,15 @@ async def combined_analysis(
 
             # Assemble providers
             provider_objs: List[BaseProvider] = []
-            for p in providers or ["openai"]:
-                if p == "openai":
+            # Always add MockProvider first for complete GAAR Results Explainer format
+            provider_objs.append(MockProvider())
+            
+            for p in providers or []:
+                if p == "openai" and os.getenv("OPENAI_API_KEY"):
                     provider_objs.append(OpenAIProvider())
-                elif p == "anthropic":
+                elif p == "anthropic" and os.getenv("ANTHROPIC_API_KEY"):
                     provider_objs.append(AnthropicProvider())
-                elif p == "google":
+                elif p == "google" and os.getenv("GEMINI_API_KEY"):
                     provider_objs.append(GoogleProvider())
 
             # Query each provider
@@ -2625,6 +2628,13 @@ async def combined_analysis(
                     "tech": scores["tech"],
                     "total": total
                 }
+                
+                # Include comprehensive data if available (ProviderResult is a Dict subclass)
+                if isinstance(model_scores, dict):
+                        # Pass through all the comprehensive audit data
+                    for key in ['human_report', 'scores', 'strengths', 'gaps', 'actions_90_day', 'actions_6_9_mo', 'visibility_probe', 'entity_card', 'citations']:
+                        if key in model_scores and model_scores[key]:
+                            row[key] = model_scores[key]
                 provider_rows.append(row)
 
             # Calculate content score
