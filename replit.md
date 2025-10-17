@@ -22,7 +22,7 @@ Preferred communication style: Simple, everyday language.
   - Recharts for data visualization
   - Real-time data fetching from API
 - **Database**: SQLite with SQLAlchemy models
-  - Engines, Prompts, Brands, Answers, Analysis, Mentions, Trends, Alerts
+  - Engines, Prompts, Brands, Answers, Analysis, Mentions, SocialMentions, Trends, Alerts
 
 ### Web Crawling Engine
 - **Domain-scoped crawler** that respects same-domain boundaries
@@ -37,6 +37,12 @@ Preferred communication style: Simple, everyday language.
 - **Misrepresentation detection** with AI-powered flagging
 - **Legacy GAAR™ Phase 1 audit** still available for content optimization
 - **Multi-provider LLM fallback** for content analysis (OpenAI, Anthropic, Google)
+
+### Real-Data Connectors (New)
+- **Perplexity API** - Real AI-generated answers with citations from live web data
+- **Reddit API** - Social sentiment tracking from Reddit posts and comments
+- **Google Places API** - Review analysis for location-based brand perception
+- **Automatic ingestion** - All connectors automatically trigger sentiment analysis and brand mention extraction
 
 ### Analytics & Intelligence
 - **Sentiment Analysis** - Per-answer sentiment scoring (-1 to 1) with rationale
@@ -66,9 +72,11 @@ Preferred communication style: Simple, everyday language.
 - **SQLAlchemy** - ORM for database operations
 - **Alembic** - Database migrations (optional)
 - **OpenAI** - Sentiment analysis and entity extraction (requires OPENAI_API_KEY)
-- **httpx** - Async HTTP client for web crawling
+- **httpx** - Async HTTP client for web crawling and API connectors
 - **BeautifulSoup4** - HTML parsing
 - **Jinja2** - Template rendering for legacy dashboard
+- **pandas** - Data analysis for trends and aggregations
+- **python-dotenv** - Environment variable management
 
 ### Frontend
 - **React 18** - UI framework
@@ -82,17 +90,19 @@ Preferred communication style: Simple, everyday language.
 
 ### Deployment
 - **Replit** - Target platform with secrets management
-- Environment variables: OPENAI_API_KEY, GAAR_DATABASE_URL
+- Required: OPENAI_API_KEY
+- Optional: PERPLEXITY_API_KEY, REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, GOOGLE_PLACES_API_KEY, GAAR_DATABASE_URL
 
 ## Recent Architecture Changes (Oct 2025)
 
 ### Backend Infrastructure (Completed)
 - **Restructured** from single-file to backend/frontend separation
-- **Added** SQLite database with SQLAlchemy models (8 tables)
-- **Implemented** REST API for intelligence features (6 endpoints)
+- **Added** SQLite database with SQLAlchemy models (9 tables including SocialMentions)
+- **Implemented** REST API for intelligence features (9 endpoints)
 - **Integrated** OpenAI for sentiment analysis (gpt-4o-mini with 12k truncation)
 - **Built** trend analysis and alerting system
 - **Created** seed.py for database initialization with sample data
+- **Added** real-data connectors for Perplexity, Reddit, and Google Places
 
 ### API Endpoints (All Tested & Working)
 - `/api/analyze/{answer_id}` - Sentiment analysis (tested: score 0.8, 3 mentions)
@@ -101,6 +111,9 @@ Preferred communication style: Simple, everyday language.
 - `/api/alerts` - Alert monitoring system (tested: empty, no alerts)
 - `/api/ingest` - Answer ingestion endpoint
 - `/api/topics` - Topic coverage heatmap (tested: 4 prompts with freshness)
+- `/api/ingest/ai` - **NEW**: Ingest real AI answers from Perplexity with auto-analysis
+- `/api/ingest/social` - **NEW**: Ingest social mentions from Reddit and Google Places
+- `/api/perception` - **NEW**: Aggregate social sentiment analysis for brands
 
 ### Frontend Components (React + Vite + Tailwind)
 - **SentimentCard** - Displays sentiment trends and WoW changes
