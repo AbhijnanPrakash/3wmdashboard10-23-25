@@ -1098,7 +1098,7 @@ INDEX_HTML = """
   <section class="hero">
     <div class="container">
       <h1>Boost your brand's visibility in AI search</h1>
-      <p>Run a GAAR™ audit to see how often—and how credibly—LLMs mention you across ChatGPT, Gemini, Claude, and Perplexity.</p>
+      <p>Run a GAAR™ audit to see how often and how credibly LLMs mention you across ChatGPT, Gemini, Claude, and Perplexity.</p>
       <div class="hero-ctas">
         <button class="cta-btn" onclick="document.querySelector('#audit-form').scrollIntoView()">Run GAAR™ Audit</button>
         <a href="#sample-report" class="hero-cta-secondary">See Sample Report</a>
@@ -1111,7 +1111,7 @@ INDEX_HTML = """
     <div class="card" id="audit-form">
       <h2>Run GAAR™ Audit</h2>
       <div style="color: var(--text-muted); margin-bottom: 24px;">
-        Takes ~30–60 seconds. We never store private prompts.
+        Takes ~30 - 60 seconds. We never store private prompts.
       </div>
       
       <form method="post" action="/combined-analysis">
@@ -1888,7 +1888,7 @@ FAQ/PAA Coverage ({faq_coverage}): {"Strong" if faq_coverage >= 80 else "Good" i
 Schema/Structure ({schema_structure}): {"Strong" if schema_structure >= 80 else "Good" if schema_structure >= 60 else "Mid" if schema_structure >= 30 else "Low"} — Structured data correctness (Organization, Product, FAQ schema).
 Technical Hygiene ({technical_hygiene}): {"Strong" if technical_hygiene >= 80 else "Good" if technical_hygiene >= 60 else "Mid" if technical_hygiene >= 30 else "Low"} — Core Web Vitals, indexing, sitemap/robots, broken links.
 
-Top 4 Priorities (30–60 days)
+Top 4 Priorities (30 - 60 days)
 • {"Expand case studies and proof points" if authority_percent < 60 else "Optimize FAQ schema and PAA coverage" if faq_coverage < 60 else "Improve technical performance metrics" if technical_hygiene < 60 else "Scale content distribution strategy"}
 • {"Submit to key industry directories" if reach_percent < 60 else "Enhance snippet-ready content structure" if snippet_readiness < 60 else "Add comprehensive accessibility audit" if aesthetics_percent < 70 else "Launch thought leadership content series"}
 • {"Clarify value proposition and ICP" if goals_percent < 60 else "Implement structured data markup" if schema_structure < 70 else "Build external backlink profile" if reach_percent < 70 else "Create AI transparency documentation"}
