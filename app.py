@@ -142,19 +142,17 @@ INDEX_HTML = """
     .logo {
       display: flex;
       align-items: center;
-      gap: 12px;
-      font-size: 24px;
-      font-weight: 800;
-      background: var(--gradient);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
     }
     
-    .logo-icon {
-      width: 40px;
-      height: 40px;
-      animation: glow-pulse 3s ease-in-out infinite;
+    .logo img {
+      height: 50px;
+      width: auto;
+      transition: transform 0.3s ease, filter 0.3s ease;
+    }
+    
+    .logo img:hover {
+      transform: scale(1.05);
+      filter: drop-shadow(0 0 15px rgba(0, 191, 255, 0.6));
     }
     
     @keyframes glow-pulse {
@@ -1061,27 +1059,7 @@ INDEX_HTML = """
   <header class="header">
     <div class="header-content">
       <div class="logo">
-<svg class="logo-icon" viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" style="stop-color:#00BFFF;stop-opacity:1" />
-              <stop offset="40%" style="stop-color:#00FF7F;stop-opacity:1" />
-              <stop offset="100%" style="stop-color:#7FFF00;stop-opacity:1" />
-            </linearGradient>
-          </defs>
-          <path d="M15 20 Q25 15 35 20 Q40 25 35 30 Q30 35 20 30 Q30 35 35 45 Q40 50 35 55 Q25 60 15 55" 
-                fill="none" stroke="url(#logoGradient)" stroke-width="5" stroke-linecap="round"/>
-          <path d="M55 20 L65 55 L75 35 L85 55 L95 20" 
-                fill="none" stroke="url(#logoGradient)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M115 20 L115 55 M115 20 L135 40 L155 20 L155 55" 
-                fill="none" stroke="url(#logoGradient)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="175" cy="32" r="10" fill="url(#logoGradient)" opacity="0.9"/>
-          <rect x="170" y="20" width="3" height="10" fill="#0a0a0a" rx="1.5"/>
-          <rect x="177" y="20" width="3" height="10" fill="#0a0a0a" rx="1.5"/>
-          <rect x="167" y="32" width="16" height="8" fill="#0a0a0a" rx="4"/>
-          <path d="M175 40 Q175 45 180 47" stroke="url(#logoGradient)" stroke-width="3" fill="none" stroke-linecap="round"/>
-        </svg>
-        3 Wired Minds
+        <img src="/static/3wm-logo.png" alt="3 Wired Minds" />
       </div>
       <nav class="nav">
         <a href="#product" class="nav-link">Product</a>
