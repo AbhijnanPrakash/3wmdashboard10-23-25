@@ -15,6 +15,7 @@ from backend import sov_calculator
 from backend import trends_engine
 from backend.connectors import perplexity, reddit, gplaces
 from backend import prompt_generator
+from backend import gaar_scorer
 
 router = APIRouter(prefix="/api")
 
@@ -579,3 +580,40 @@ async def generate_prompts(body: GeneratePromptsRequest):
         "bip": result.get("bip"),
         "example_prompts": [p["prompt_text"] for p in result["prompts"][:5]]
     }
+
+
+@router.get("/gaar_score")
+async def get_gaar_score(brand: str, window: str = "7d"):
+    """
+    Calculate comprehensive GAAR™ score for a brand.
+    
+    Returns 0-100 score measuring brand visibility and perception across AI engines.
+    
+    Formula:
+    - E_Score (per engine) = (0.4 × Visibility) + (0.3 × Sentiment) + (0.2 × Citations) + (0.1 × Freshness)
+    - Base_GAAR = Weighted average (Perplexity 35%, Google AI 30%, ChatGPT 25%, Claude 10%)
+    - Final_GAAR = Base × (0.8 + 0.2×K) + (SPM×5) + (TBF×5)
+    
+    Parameters:
+    - brand: Brand name to score
+    - window: Time window (e.g., "7d", "14d", "30d")
+    
+    Returns:
+    - gaar_score: Final 0-100 score
+    - breakdown: Individual components
+    - per_engine: Detailed metrics per AI engine
+    - modifiers: K factor, SPM, TBF values
+    """
+    days = int(window.rstrip("d"))
+    
+    with get_db() as db:
+        result = gaar_scorer.calculate_gaar_score(
+            db=db,
+            brand=brand,
+            window_days=days
+        )
+        
+        if "error" in result:
+            raise HTTPException(status_code=404, detail=result["error"])
+        
+        return result
