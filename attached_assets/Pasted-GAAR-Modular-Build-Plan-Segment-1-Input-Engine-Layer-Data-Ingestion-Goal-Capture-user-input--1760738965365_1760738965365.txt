@@ -1,0 +1,204 @@
+GAAR™ Modular Build Plan
+Segment 1: Input & Engine Layer (Data Ingestion)
+Goal: Capture user input (brand, prompts, competitors, region) and run queries across ChatGPT, Perplexity, Google AI Overviews, and Claude.
+Prompt Title:
+🧭 GAAR — Multi-Engine Ingestion Module
+Build Instructions:
+/api/ingest/ai endpoint
+Input JSON with up to 25 prompts
+Connectors for:
+chatgpt.ask()
+perplexity.ask()
+google_ai.ask() (via Tavily)
+claude.ask()
+Store raw results + metadata (engine, topic, captured_at, citations)
+Return an array of answer IDs
+✅ Output: Stored answers (text + engine) → answers table
+Segment 2: Processing & Analysis Layer
+Goal: Analyze each AI answer for sentiment, mentions, and misrepresentation.
+Prompt Title:
+🧠 GAAR — AI Answer Analyzer Module
+Build Instructions:
+/api/analyze/{answer_id} endpoint
+Use OpenAI GPT-4o-mini to extract:
+sentiment_score
+sentiment_label
+mentions (brand + competitor + confidence)
+misrep_flag
+citations (if provided)
+Store results in:
+analysis
+mentions
+citations
+✅ Output: Structured analysis JSON stored per answer
+Segment 3: Social Perception Layer (Reddit + Google Places)
+Goal: Pull user-generated sentiment and store it as part of brand perception.
+Prompt Title:
+💬 GAAR — Social Perception Module
+Build Instructions:
+/api/ingest/social endpoint
+Inputs: brand name, limit, optional place_id
+Integrate:
+Reddit API (for posts/comments)
+Google Places API (for reviews)
+Analyze sentiment via OpenAI API
+Store in social_mentions
+✅ Output: /api/perception returns combined sentiment (avg + rationale)
+Segment 4: Scoring & Trend Engine
+Goal: Compute Share-of-Voice, trends, and the GAAR Score.
+Prompt Title:
+📊 GAAR — Scoring & Intelligence Engine
+Build Instructions:
+/api/sov, /api/trends, /api/alerts, /api/gaar_score
+Apply GAAR Formula:
+E
+_
+S
+c
+o
+r
+e
+=
+(
+0.4
+×
+V
+e
+)
++
+(
+0.3
+×
+S
+e
+)
++
+(
+0.2
+×
+C
+e
+)
++
+(
+0.1
+×
+F
+e
+)
+E_Score=(0.4×V 
+e
+​	
+ )+(0.3×S 
+e
+​	
+ )+(0.2×C 
+e
+​	
+ )+(0.1×F 
+e
+​	
+ )
+G
+A
+A
+R
+_
+S
+c
+o
+r
+e
+=
+100
+×
+Σ
+(
+w
+e
+×
+E
+_
+S
+c
+o
+r
+e
+e
+)
+GAAR_Score=100×Σ(w 
+e
+​	
+ ×E_Score 
+e
+​	
+ )
+F
+i
+n
+a
+l
+_
+G
+A
+A
+R
+=
+G
+A
+A
+R
+_
+S
+c
+o
+r
+e
+×
+(
+0.8
++
+0.2
+⋅
+K
+)
++
+(
+S
+P
+M
+×
+5
+)
++
+(
+T
+B
+F
+×
+5
+)
+Final_GAAR=GAAR_Score×(0.8+0.2⋅K)+(SPM×5)+(TBF×5)
+Use weights: ChatGPT 0.25 | Perplexity 0.35 | Google AI 0.30 | Claude 0.10
+Store computed GAAR Score and deltas weekly
+✅ Output: /api/gaar_score returns brand + full breakdown (visibility, sentiment, citations, trends)
+Segment 5: Output & Dashboard
+Goal: Visualize everything.
+Prompt Title:
+📈 GAAR — Dashboard & Visualization Module
+Build Instructions:
+React + Tailwind dashboard with:
+GAAR Score Dial
+Engine Comparison Table
+Sentiment Card
+Share-of-Voice Chart
+Citation Leaderboard
+Topic Discovery Grid
+Alerts Feed
+Connect to all endpoints (/api/*)
+Show weekly change indicators (↑↓)
+Support export as PDF
+✅ Output: Interactive GAAR Intelligence Dashboard
+🧱 Recommended Build Order
+1️⃣ Segment 1 → 2️⃣ Segment 2 → 3️⃣ Segment 3 → 4️⃣ Segment 4 → 5️⃣ Segment 5
+Each builds on the previous one’s database schema and API routes.

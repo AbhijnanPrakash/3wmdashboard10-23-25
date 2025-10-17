@@ -1,0 +1,111 @@
+Purpose:
+Build a module that, given a company name, website URL, keyword, and industry, automatically crawls the website, extracts brand context, and generates 10–25 smart prompts designed to test the brand’s visibility across AI engines.
+INPUT
+{
+  "company_name": "FlowCRM",
+  "website": "https://flowcrm.com",
+  "keyword": "CRM software",
+  "industry": "SaaS / Sales Automation"
+}
+TASK FLOW
+🧠 Step 1 — Crawl and Extract Brand Context
+Fetch HTML content from the main pages (/, /about, /products, /services, /solutions).
+Extract:
+Page titles and headings
+Meta descriptions
+Paragraphs with keyword relevance
+Product or service names
+Taglines or mission statements
+Clean and merge into a brand_context text block (~2000–4000 characters).
+⚠️ For safety and speed, limit crawling to 3–5 pages and skip scripts or large assets.
+Output Example:
+{
+  "brand": "FlowCRM",
+  "headline": "The simple, affordable CRM for small teams.",
+  "core_features": ["sales automation", "email sync", "AI task suggestions"],
+  "keywords": ["CRM", "pipeline", "SaaS", "team productivity"]
+}
+🧩 Step 2 — Build the Brand Intelligence Profile (BIP)
+Use the extracted content to summarize key brand insights using GPT.
+Prompt Example:
+bip_prompt = f"""
+Extract a structured brand profile from the following website data.
+Focus on: brand description, product types, target audience, tone, key differentiators.
+
+Company Name: {company_name}
+Industry: {industry}
+Keyword: {keyword}
+Website Content:
+{website_text[:4000]}
+"""
+Output Example:
+{
+  "brand_summary": "FlowCRM is a SaaS platform that simplifies CRM workflows for small businesses.",
+  "target_audience": "startups, small teams, sales professionals",
+  "tone": "simple, approachable, productivity-focused",
+  "key_differentiators": ["AI suggestions", "email integration", "low-cost plans"]
+}
+🧩 Step 3 — Generate Contextual AI Prompts
+Use the BIP as input to GPT to create contextual AI prompts for auditing.
+Prompt Example:
+prompt_gen = client.chat.completions.create(
+    model="gpt-4o-mini",
+    response_format={"type": "json_object"},
+    messages=[
+        {"role": "system", "content": "You are GAAR™, an AI visibility auditor. Your job is to create brand-specific prompts that reflect real user AI queries."},
+        {"role": "user", "content": f"""
+Generate 15 diverse prompts that users might ask about this company or its industry.
+Each question should be realistic, concise, and reveal how AI might describe or compare the brand.
+
+Company: {company_name}
+Industry: {industry}
+Keyword: {keyword}
+Brand Summary: {brand_summary}
+Target Audience: {target_audience}
+Differentiators: {key_differentiators}
+"""}
+    ]
+)
+Expected JSON Output:
+{
+  "prompts": [
+    "What makes FlowCRM different from HubSpot or Pipedrive?",
+    "Is FlowCRM suitable for startups and small teams?",
+    "Does FlowCRM offer AI-powered sales automation?",
+    "What are the best CRM tools for SaaS businesses in 2025?",
+    "Who are FlowCRM’s top competitors in CRM software?",
+    "Top-rated CRM solutions for sales automation and email integration."
+  ]
+}
+🧩 Step 4 — Store the Generated Prompts
+Save results in a local SQLite table or JSON file:
+Table: prompts
+id	brand	prompt_text	category	created_at
+1	FlowCRM	“What makes FlowCRM different from HubSpot?”	comparison	2025-10-17
+Categorization (optional):
+Use GPT to tag prompts as brand_specific, comparison, industry, or feature.
+✅ EXPECTED OUTPUT
+Endpoint or CLI Output Example:
+{
+  "brand": "FlowCRM",
+  "generated_prompts": 15,
+  "topics": ["CRM software", "sales automation", "email integration"],
+  "example_prompts": [
+    "Is FlowCRM a good CRM for small businesses?",
+    "What makes FlowCRM unique in sales automation?"
+  ]
+}
+🧱 Modules Needed
+requests (for crawling)
+BeautifulSoup4 (for parsing)
+openai (for GPT-4o-mini)
+sqlite3 or json (for storage)
+⚙️ Replit Instruction
+Build a FastAPI module named GAAR Dynamic Prompt Generator.
+It should:
+Accept company name, website, keyword, and industry.
+Crawl the website to extract core content.
+Build a structured Brand Intelligence Profile (BIP).
+Generate 10–25 brand-specific AI prompts using GPT-4o-mini.
+Return the prompt list as JSON and store it in a prompts table.
+Keep this module independent — we’ll connect it later to the analysis pipeline.
