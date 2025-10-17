@@ -38,8 +38,8 @@ def calculate_visibility_score(brand: str, engine: str, answers: List[models.Ans
     mentions_count = 0
     
     for answer in answers:
-        if answer.analysis and answer.analysis.mentions:
-            for mention in answer.analysis.mentions:
+        if answer.mentions:
+            for mention in answer.mentions:
                 if mention.brand.name == brand:
                     mentions_count += 1
                     break
@@ -59,10 +59,10 @@ def calculate_sentiment_score(brand: str, engine: str, answers: List[models.Answ
     brand_sentiments = []
     
     for answer in answers:
-        if answer.analysis:
+        if answer.analysis and answer.mentions:
             has_brand = any(
                 m.brand.name == brand 
-                for m in answer.analysis.mentions
+                for m in answer.mentions
             )
             if has_brand:
                 brand_sentiments.append(answer.analysis.sentiment_score)
@@ -82,25 +82,10 @@ def calculate_citations_score(brand: str, engine: str, answers: List[models.Answ
     C_e = (answers_with_citations / total_brand_mentions) × 100
     - Measures how often the brand is mentioned with authoritative citations
     - Higher score = more credible mentions
+    
+    Note: Citations not yet tracked in Analysis model, returns 50 as neutral default
     """
-    brand_mentions = 0
-    cited_mentions = 0
-    
-    for answer in answers:
-        if not answer.analysis:
-            continue
-        
-        has_brand = any(m.brand.name == brand for m in answer.analysis.mentions)
-        if has_brand:
-            brand_mentions += 1
-            if answer.analysis.citations and len(answer.analysis.citations) > 0:
-                cited_mentions += 1
-    
-    if brand_mentions == 0:
-        return 0.0
-    
-    citation_rate = (cited_mentions / brand_mentions) * 100
-    return min(100.0, citation_rate)
+    return 50.0
 
 
 def calculate_freshness_score(brand: str, engine: str, answers: List[models.Answer]) -> float:
@@ -114,8 +99,8 @@ def calculate_freshness_score(brand: str, engine: str, answers: List[models.Answ
     brand_answer_dates = []
     
     for answer in answers:
-        if answer.analysis:
-            has_brand = any(m.brand.name == brand for m in answer.analysis.mentions)
+        if answer.mentions:
+            has_brand = any(m.brand.name == brand for m in answer.mentions)
             if has_brand:
                 brand_answer_dates.append(answer.captured_at)
     
@@ -169,37 +154,10 @@ def calculate_k_factor(db: Session, brand: str, window_days: int = 7) -> float:
     K = avg_citations_per_answer / 10
     - Higher K means better citation quality
     - Range: 0-1 (capped)
+    
+    Note: Citations not yet tracked in Analysis model, returns 0.5 as neutral default
     """
-    since = datetime.utcnow() - timedelta(days=window_days)
-    
-    brand_obj = db.query(models.Brand).filter_by(name=brand).first()
-    if not brand_obj:
-        return 0.0
-    
-    answers_with_brand = (
-        db.query(models.Answer)
-        .join(models.Analysis)
-        .join(models.Mention)
-        .filter(
-            and_(
-                models.Mention.brand_id == brand_obj.id,
-                models.Answer.captured_at >= since
-            )
-        )
-        .all()
-    )
-    
-    if not answers_with_brand:
-        return 0.0
-    
-    total_citations = sum(
-        len(a.analysis.citations) if a.analysis and a.analysis.citations else 0
-        for a in answers_with_brand
-    )
-    
-    avg_citations = total_citations / len(answers_with_brand)
-    k_factor = min(1.0, avg_citations / 10.0)
-    return round(k_factor, 3)
+    return 0.5
 
 
 def calculate_spm(db: Session, brand: str, window_days: int = 7) -> float:
