@@ -113,8 +113,14 @@ Preferred communication style: Simple, everyday language.
 - **Backend**: Running on port 5000 via `uvicorn backend.main:app`
 - **Database**: SQLite initialized with seed data (5 engines, 6 brands, 4 prompts, 3 answers)
 - **Workflow**: Updated to run backend.main:app (verified working)
-- **Legacy Dashboard**: Maintained backward compatibility at root URL
+- **Integrated Dashboard**: Intelligence sections now appear directly in audit results
 - **Cost Guardrails**: 12k char truncation, gpt-4o-mini usage, token tracking enabled
+
+### Intelligence Integration (Oct 17, 2025)
+- ✅ **Unified View**: Intelligence metrics now display directly in audit results page
+- ✅ **Auto-Loading**: Share-of-Voice, Trends, Topics, and Alerts automatically fetch after audit completes
+- ✅ **Seamless UX**: No need to navigate to separate dashboard - everything in one view
+- ✅ **Real-time Data**: JavaScript fetches live data from API endpoints when results are displayed
 
 ### Architect Review (Pass Verdict)
 - ✅ Database schema with proper relationships and constraints
