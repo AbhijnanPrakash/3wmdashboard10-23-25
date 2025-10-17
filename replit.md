@@ -111,9 +111,10 @@ Preferred communication style: Simple, everyday language.
 - `/api/alerts` - Alert monitoring system (tested: empty, no alerts)
 - `/api/ingest` - Answer ingestion endpoint
 - `/api/topics` - Topic coverage heatmap (tested: 4 prompts with freshness)
-- `/api/ingest/ai` - **NEW**: Ingest real AI answers from Perplexity with auto-analysis
-- `/api/ingest/social` - **NEW**: Ingest social mentions from Reddit and Google Places
-- `/api/perception` - **NEW**: Aggregate social sentiment analysis for brands
+- `/api/ingest/ai` - Ingest real AI answers from Perplexity with auto-analysis
+- `/api/ingest/social` - Ingest social mentions from Reddit and Google Places
+- `/api/perception` - Aggregate social sentiment analysis for brands
+- `/api/generate-prompts` - **NEW**: Dynamic Prompt Generator (crawls website → BIP → smart prompts)
 
 ### Frontend Components (React + Vite + Tailwind)
 - **SentimentCard** - Displays sentiment trends and WoW changes
@@ -140,6 +141,16 @@ Preferred communication style: Simple, everyday language.
 - ✅ **Smart Organization**: Intelligence Analytics appear first, AI Engine Search Results moved to bottom
 - ✅ **No Mock Data**: MockProvider removed from automatic audit flow for production-ready results
 
+### Dynamic Prompt Generator (Oct 17, 2025) - **NEW**
+- ✅ **Website Crawler**: Securely crawls company websites (max 5 pages, 20s timeout)
+- ✅ **Brand Intelligence Profile**: GPT-4o-mini extracts brand summary, audience, tone, differentiators
+- ✅ **Smart Prompt Generation**: Generates 10-25 contextual prompts across 4 categories
+- ✅ **Categories**: brand_specific, comparison, industry, feature
+- ✅ **Database Integration**: Stores prompts with metadata in `prompts` table (category, meta fields)
+- ✅ **Security**: HTTPS-only, DNS validation blocks private IPs, no redirects, TLS verification enabled
+- ✅ **Input Validation**: Enforces prompt_count 10-25, rejects unsafe URLs
+- ✅ **Architect Approved**: Production-ready with documented residual DNS rebinding risk (extremely rare)
+
 ### Architect Review (Pass Verdict)
 - ✅ Database schema with proper relationships and constraints
 - ✅ API routes with validation and error handling
@@ -147,4 +158,5 @@ Preferred communication style: Simple, everyday language.
 - ✅ Data flow working end-to-end
 - ✅ Frontend components properly structured
 - ✅ All endpoints tested successfully
-- ✅ No security issues found
+- ✅ Dynamic Prompt Generator security implementation approved
+- ✅ No critical security issues
