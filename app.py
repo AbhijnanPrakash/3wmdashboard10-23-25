@@ -1296,6 +1296,238 @@ INDEX_HTML = """
         {% endif %}
         {% endif %}
 
+        <!-- NEW: GAAR Score Engine Card -->
+        <div class="card" style="margin-top: 32px;" id="gaar-score-card">
+          <h3>🎯 GAAR™ Intelligence Score</h3>
+          <p style="color: var(--text-muted); margin-bottom: 24px;">
+            Comprehensive 0-100 score measuring your brand's visibility and perception across all AI engines
+          </p>
+          <div id="gaar-score-loading" style="text-align: center; padding: 32px; color: var(--text-muted);">
+            Loading GAAR score...
+          </div>
+          <div id="gaar-score-content" style="display: none;">
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-label">Overall GAAR Score</div>
+                <div class="metric-value" id="gaar-final-score">--</div>
+                <div class="metric-threshold" id="gaar-threshold">Loading...</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Visibility</div>
+                <div class="metric-value" style="font-size: 28px;" id="gaar-visibility">--</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Sentiment</div>
+                <div class="metric-value" style="font-size: 28px;" id="gaar-sentiment">--</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Freshness</div>
+                <div class="metric-value" style="font-size: 28px;" id="gaar-freshness">--</div>
+              </div>
+            </div>
+            <div style="margin-top: 24px;">
+              <h4 style="margin-bottom: 16px;">Per-Engine Breakdown</h4>
+              <div id="gaar-engines-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+                <!-- Engine cards will be inserted here -->
+              </div>
+            </div>
+          </div>
+          <div id="gaar-score-error" style="display: none; color: var(--error); padding: 16px; text-align: center;">
+            Unable to load GAAR score. Please try again.
+          </div>
+        </div>
+
+        <!-- NEW: Dynamic Prompt Generator -->
+        <div class="card" style="margin-top: 32px;" id="prompt-generator-card">
+          <h3>✨ Dynamic Prompt Generator</h3>
+          <p style="color: var(--text-muted); margin-bottom: 24px;">
+            Generate 10-25 smart, contextual prompts optimized for your brand and industry
+          </p>
+          <div id="prompt-generator-form">
+            <div class="form-row">
+              <div>
+                <label>Company Website (Required)</label>
+                <input type="text" id="prompt-website" placeholder="https://example.com" value="{{ form_data.url if form_data and form_data.url else '' }}" />
+              </div>
+              <div>
+                <label>Number of Prompts</label>
+                <input type="number" id="prompt-count" min="10" max="25" value="15" />
+              </div>
+            </div>
+            <button class="btn" onclick="generatePrompts()" id="generate-btn">
+              🚀 Generate Smart Prompts
+            </button>
+          </div>
+          <div id="prompt-generator-loading" style="display: none; text-align: center; padding: 32px; color: var(--text-muted);">
+            Analyzing your website and generating prompts...
+          </div>
+          <div id="prompt-generator-results" style="display: none; margin-top: 24px;">
+            <h4 style="margin-bottom: 16px;">Generated Prompts (<span id="prompt-results-count">0</span>)</h4>
+            <div id="prompt-list" style="display: grid; gap: 12px;">
+              <!-- Prompts will be inserted here -->
+            </div>
+            <div style="margin-top: 16px; padding: 16px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border);">
+              <strong>Next Steps:</strong> Use these prompts to test your brand's AI visibility across ChatGPT, Perplexity, Gemini, and Claude.
+            </div>
+          </div>
+          <div id="prompt-generator-error" style="display: none; color: var(--error); padding: 16px; text-align: center;">
+            <!-- Error message will be inserted here -->
+          </div>
+        </div>
+
+        <script>
+        // GAAR Score Engine Integration
+        async function loadGAARScore() {
+          const brandName = "{{ results.entity_card.brand_name if results and results.get('entity_card') else (form_data.brand_name if form_data else '') }}";
+          if (!brandName) {
+            document.getElementById('gaar-score-loading').style.display = 'none';
+            document.getElementById('gaar-score-error').style.display = 'block';
+            document.getElementById('gaar-score-error').textContent = 'Brand name not found in results';
+            return;
+          }
+
+          try {
+            const response = await fetch(`/api/gaar_score?brand=${encodeURIComponent(brandName)}&window=7d`);
+            const data = await response.json();
+
+            if (data.error) {
+              throw new Error(data.error);
+            }
+
+            // Update main score
+            document.getElementById('gaar-final-score').textContent = data.gaar_score;
+            document.getElementById('gaar-visibility').textContent = Math.round(data.metrics.visibility);
+            document.getElementById('gaar-sentiment').textContent = Math.round(data.metrics.sentiment);
+            document.getElementById('gaar-freshness').textContent = Math.round(data.metrics.freshness);
+
+            // Set threshold label
+            const score = data.gaar_score;
+            const threshold = document.getElementById('gaar-threshold');
+            if (score >= 80) {
+              threshold.textContent = 'Excellent';
+              threshold.className = 'metric-threshold threshold-strong';
+            } else if (score >= 60) {
+              threshold.textContent = 'Good';
+              threshold.className = 'metric-threshold threshold-developing';
+            } else {
+              threshold.textContent = 'Needs Work';
+              threshold.className = 'metric-threshold threshold-needs-work';
+            }
+
+            // Build per-engine cards
+            const enginesGrid = document.getElementById('gaar-engines-grid');
+            enginesGrid.innerHTML = '';
+            for (const [engine, metrics] of Object.entries(data.per_engine)) {
+              const card = document.createElement('div');
+              card.className = 'audit-section';
+              card.style.background = 'var(--surface)';
+              card.style.padding = '16px';
+              card.style.borderRadius = '12px';
+              card.style.border = '1px solid var(--border)';
+              card.innerHTML = `
+                <h5 style="text-transform: capitalize; margin-bottom: 12px;">${engine.replace('_', ' ')}</h5>
+                <div style="font-size: 24px; font-weight: 700; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px;">
+                  ${metrics.e_score}/100
+                </div>
+                <div style="font-size: 12px; color: var(--text-muted);">
+                  ${metrics.answer_count} answers analyzed
+                </div>
+                <div style="margin-top: 12px; font-size: 11px; color: var(--text-muted); line-height: 1.4;">
+                  V:${metrics.visibility} | S:${metrics.sentiment} | F:${metrics.freshness}
+                </div>
+              `;
+              enginesGrid.appendChild(card);
+            }
+
+            document.getElementById('gaar-score-loading').style.display = 'none';
+            document.getElementById('gaar-score-content').style.display = 'block';
+          } catch (error) {
+            console.error('GAAR Score error:', error);
+            document.getElementById('gaar-score-loading').style.display = 'none';
+            document.getElementById('gaar-score-error').style.display = 'block';
+            document.getElementById('gaar-score-error').textContent = error.message || 'Unable to load GAAR score';
+          }
+        }
+
+        // Prompt Generator Integration
+        async function generatePrompts() {
+          const website = document.getElementById('prompt-website').value.trim();
+          const count = parseInt(document.getElementById('prompt-count').value);
+          const companyName = "{{ results.entity_card.brand_name if results and results.get('entity_card') else (form_data.brand_name if form_data else '') }}";
+          const keyword = "{{ form_data.keyword if form_data else '' }}";
+          const industry = "{{ form_data.industry if form_data else '' }}";
+
+          if (!website) {
+            alert('Please enter your company website URL');
+            return;
+          }
+
+          if (count < 10 || count > 25) {
+            alert('Prompt count must be between 10 and 25');
+            return;
+          }
+
+          document.getElementById('prompt-generator-form').style.display = 'none';
+          document.getElementById('prompt-generator-loading').style.display = 'block';
+          document.getElementById('prompt-generator-results').style.display = 'none';
+          document.getElementById('prompt-generator-error').style.display = 'none';
+
+          try {
+            const response = await fetch('/api/generate-prompts', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                company_name: companyName || 'Your Company',
+                website: website,
+                keyword: keyword || 'business',
+                industry: industry || 'general',
+                prompt_count: count
+              })
+            });
+
+            const data = await response.json();
+
+            if (response.status !== 200 || data.detail) {
+              throw new Error(data.detail || 'Failed to generate prompts');
+            }
+
+            // Display results
+            document.getElementById('prompt-results-count').textContent = data.generated_count;
+            const promptList = document.getElementById('prompt-list');
+            promptList.innerHTML = '';
+
+            const categories = {};
+            if (data.example_prompts && data.example_prompts.length > 0) {
+              data.example_prompts.forEach(promptText => {
+                const div = document.createElement('div');
+                div.style.padding = '12px 16px';
+                div.style.background = 'var(--surface)';
+                div.style.border = '1px solid var(--border)';
+                div.style.borderRadius = '8px';
+                div.textContent = promptText;
+                promptList.appendChild(div);
+              });
+            }
+
+            document.getElementById('prompt-generator-loading').style.display = 'none';
+            document.getElementById('prompt-generator-results').style.display = 'block';
+          } catch (error) {
+            console.error('Prompt generation error:', error);
+            document.getElementById('prompt-generator-loading').style.display = 'none';
+            document.getElementById('prompt-generator-error').style.display = 'block';
+            document.getElementById('prompt-generator-error').textContent = error.message || 'Unable to generate prompts. Please check your website URL and try again.';
+            document.getElementById('prompt-generator-form').style.display = 'block';
+          }
+        }
+
+        // Auto-load GAAR score when page loads
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', loadGAARScore);
+        } else {
+          loadGAARScore();
+        }
+        </script>
+
         {% if results.content_results %}
         <h3>🎯 Comprehensive GAAR™ Audit</h3>
         {% for row in results.content_results.provider_rows %}
@@ -2781,7 +3013,19 @@ async def combined_analysis(
     # Store for export
     LATEST_EXPORT = combined_results
     
-    return templates.TemplateResponse("index.html", {"request": request, "results": combined_results})
+    # Pass form data to template for GAAR Score and Prompt Generator
+    form_data = {
+        "url": url,
+        "brand_name": brand_name,
+        "keyword": keyword,
+        "industry": industry
+    }
+    
+    return templates.TemplateResponse("index.html", {
+        "request": request,
+        "results": combined_results,
+        "form_data": form_data
+    })
 
 @app.get("/gaar/export.json")
 async def export_gaar_json():
