@@ -165,6 +165,17 @@ Preferred communication style: Simple, everyday language.
 - ✅ **Architect Approved**: Formula correctly implemented, ready for production use
 - 📝 **Future Enhancement**: Citations not yet stored in schema (C_e and K use neutral defaults until citation capture added)
 
+### Integrated Audit Workflow (Oct 17, 2025) - **NEW**
+- ✅ **Option A (GAAR Score)**: Automatically loads in audit results page
+- ✅ **Option B (Prompt Generator)**: Manual button with form pre-filled from audit data
+- ✅ **Seamless UX**: Both features integrated into existing /combined-analysis results page
+- ✅ **Form Data Passing**: Template context includes form_data dict for JavaScript access
+- ✅ **Auto-Loading**: GAAR Score fetches on page load using submitted brand name
+- ✅ **Pre-Fill Logic**: Prompt Generator form defaults to audit URL and brand info
+- ✅ **Cost Control**: Score auto-loads, prompts require user action (prevents unintended costs)
+- ✅ **Clean Design**: Matching white backgrounds, simple borders, professional aesthetic
+- ✅ **Production Ready**: Server running without errors, template rendering successfully
+
 ### Architect Review (Pass Verdict)
 - ✅ Database schema with proper relationships and constraints
 - ✅ API routes with validation and error handling
@@ -174,4 +185,5 @@ Preferred communication style: Simple, everyday language.
 - ✅ All endpoints tested successfully
 - ✅ Dynamic Prompt Generator security implementation approved
 - ✅ GAAR Score Engine formula correctly implemented with proper weighting
+- ✅ Audit workflow integration completed with proper form data passing
 - ✅ No critical security issues
