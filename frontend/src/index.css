@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-gray-950 text-gray-100;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-gray-900/50 backdrop-blur-lg border border-gray-800 rounded-xl p-6;
+  }
+  
+  .metric-card {
+    @apply card hover:bg-gray-900/70 transition-all duration-200 hover:scale-105;
+  }
+  
+  .gradient-text {
+    @apply bg-gradient-to-r from-3wm-blue via-3wm-green to-3wm-lime bg-clip-text text-transparent;
+  }
+  
+  .btn-primary {
+    @apply px-6 py-3 rounded-lg font-semibold transition-all duration-200;
+    @apply bg-gradient-to-r from-3wm-blue to-3wm-green hover:shadow-lg hover:shadow-3wm-blue/30;
+  }
+}

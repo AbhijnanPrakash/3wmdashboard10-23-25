@@ -1,0 +1,1 @@
+"""GAAR Intelligence Platform Backend"""

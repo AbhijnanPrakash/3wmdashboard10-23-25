@@ -1,0 +1,169 @@
+Goal: Extend the existing GAAR™ dashboard to include:
+Per-answer sentiment (score + rationale),
+Competitor detection and Share-of-Voice across AI engines,
+Trends/alerts (WoW deltas, drops/spikes),
+Topic clusters and misrepresentation flags,
+Clean REST API + lightweight React UI panels.
+Use the OpenAI API for text analysis. Keep costs predictable, batch where possible.
+Tech stack
+Backend: Python 3.11, FastAPI, Uvicorn, SQLite (via SQLAlchemy).
+AI Client: openai (official Python SDK).
+Tasks/Jobs: Simple cron-style polling loop (no Celery needed).
+Frontend: React + Vite + Tailwind (extend existing GAAR UI).
+Charts: Recharts (bar/line/pie) for SOV and trends.
+Environment:
+OPENAI_API_KEY=<set in Replit secrets>
+GAAR_DATABASE_URL=sqlite:///./gaar.db
+Data model (SQLAlchemy)
+Create/extend tables (use alembic or create_all):
+engines
+id (pk), name (str: chatgpt, gemini, perplexity, claude, copilot), region (str|nullable)
+prompts
+id (pk), topic (str), prompt_text (text), priority (int), active (bool)
+brands
+id (pk), name (str, unique), canonical_domain (str|nullable), is_client (bool)
+answers
+id (pk), engine_id (fk), prompt_id (fk), answer_text (text), captured_at (datetime)
+analysis
+id (pk), answer_id (fk unique),
+sentiment_score (float, -1..1),
+sentiment_label (str: negative/neutral/positive),
+sentiment_rationale (text),
+misrep_flag (bool), misrep_notes (text|nullable)
+mentions (brand references per answer)
+id (pk), answer_id (fk), brand_id (fk),
+mention_type (str: direct/implicit),
+confidence (float 0..1),
+position (int|nullable) // rank/order if extractable
+trends_cache
+id (pk), metric (str), scope (json), value (float), window_start (datetime), window_end (datetime)
+alerts
+id (pk), alert_type (str), payload (json), created_at (datetime), resolved (bool)
+OpenAI analysis prompts (function calls)
+Implement a single analyzer that takes the raw AI answer text and returns a structured JSON. Use one model call with a JSON schema tool spec to reduce cost and latency.
+Python pseudo (FastAPI service ai_analyzer.py):
+from openai import OpenAI
+client = OpenAI()
+
+SYSTEM = """You are a strict JSON analysis engine for GAAR. 
+Return only valid JSON for the provided schema. No prose."""
+
+USER_TMPL = """
+Analyze this AI-generated answer for a brand visibility audit.
+
+Answer text:
+{answer_text}
+
+Client brand: "{client_brand}"
+Known competitor list (non-exhaustive, may also discover new ones):
+{competitor_hints}
+
+Return fields:
+- sentiment_score: float in [-1,1]
+- sentiment_label: one of ["negative","neutral","positive"]
+- sentiment_rationale: short explanation (max 60 words)
+- misrep_flag: boolean if the answer likely misrepresents the client brand (factually wrong or unfairly biased)
+- misrep_notes: short explanation (max 60 words)
+- mentions: array of { brand, mention_type ("direct"|"implicit"), confidence [0..1], position (int|null) }
+- new_competitors: array of { brand, confidence [0..1] }
+"""
+
+def analyze_answer(answer_text:str, client_brand:str, competitor_hints:list[str]):
+    content = USER_TMPL.format(
+        answer_text=answer_text[:12000], 
+        client_brand=client_brand,
+        competitor_hints=competitor_hints
+    )
+    resp = client.chat.completions.create(
+        model="gpt-4o-mini",  # or your preferred cost/latency model
+        temperature=0.1,
+        response_format={"type":"json_object"},
+        messages=[
+            {"role":"system","content":SYSTEM},
+            {"role":"user","content":content},
+        ],
+    )
+    return resp.choices[0].message.content
+Notes
+Force response_format={"type":"json_object"} to keep parsing simple.
+Keep temperature low for consistency.
+You can also split out entity extraction into a second call if needed, but start with one.
+Backend endpoints (FastAPI)
+Create routes in main.py:
+POST /api/analyze/{answer_id}
+Looks up answers.answer_text by answer_id.
+Calls analyze_answer.
+Persists in analysis + mentions (and brands upsert for new competitors).
+Returns stored analysis.
+GET /api/sov (Share-of-Voice)
+Query params: window=7d|30d, engines=comma_list, client_brand.
+Computes brand mention counts/weights across answers in window; returns { brand: {count, weighted, by_engine:{...}} }.
+GET /api/trends
+Returns WoW deltas: sentiment average for client, SOV vs top 5 competitors, prompt coverage changes.
+Use trends_cache to avoid heavy recompute; refresh nightly.
+GET /api/alerts
+Returns latest unresolved alerts: sudden SOV drop (>20%), client sentiment dip (< -0.2), client disappeared on a high-priority prompt, misrep_flag=True occurrences.
+POST /api/ingest
+Body: {engine, prompt_id, answer_text, captured_at}
+Stores raw answers fetched from your crawler/scraper.
+Immediately enqueues analysis (call /api/analyze internally).
+GET /api/topics
+Returns topic → prompts coverage heatmap data (count of fresh answers per prompt, last seen timestamps; use for UI heatmap).
+Trend logic & alerts
+SOV calc: For a given window, SOV(brand) = mentions_of_brand / total_mentions_of_all_brands. Weight direct mentions higher (e.g., 1.0) and implicit lower (e.g., 0.6).
+WoW delta: Compare last 7 days vs previous 7 days by brand and by engine.
+Alerts (rules):
+sov_drop: client SOV down ≥20% WoW on any engine or overall.
+sentiment_dip: client mean sentiment < -0.2 in last 7 days.
+visibility_gap: client not mentioned for a prompt marked priority>=8 in last 7 days.
+misrep: any analysis with misrep_flag=True.
+Create a nightly tick() job that recomputes trends and appends alerts.
+Frontend additions (React + Tailwind + Recharts)
+Add a GAAR > Intelligence page with components:
+Sentiment Card (per engine + overall)
+Big number: avg sentiment (–1..1) + label
+Mini sparkline: 30-day sentiment trend
+Competitor Share-of-Voice
+Stacked bar by engine (client vs top 5 competitors)
+Toggle: 7d/30d
+Visibility Heatmap (Topic × Prompt)
+Cell shows “freshness” (days since last mention) + coverage count
+Alerts List
+Filter by type; each row links to underlying answers/drilldowns
+Misrepresentation Panel
+Table of recent misrep_flag=True with misrep_notes and links to source answers
+Example fetch (React):
+useEffect(() => {
+  fetch(`/api/sov?window=30d&client_brand=Surya%20Power%20Service`)
+    .then(r => r.json()).then(setSov);
+  fetch(`/api/trends`).then(r => r.json()).then(setTrends);
+  fetch(`/api/alerts`).then(r => r.json()).then(setAlerts);
+}, []);
+Seed script
+Create seed.py to:
+Insert brands (client + 5 known competitors).
+Insert engines rows for chatgpt, gemini, perplexity, claude, copilot.
+Insert a few prompts (topics + prompt_text).
+Insert a handful of answers with realistic texts (to test analyzer).
+Run /api/analyze for each answer.
+Testing checklist
+ POST /api/ingest stores answer and triggers analysis.
+ analysis JSON parses reliably; failures logged with the raw model output.
+ mentions include client and competitors with confidences.
+ /api/sov returns sensible shares and respects direct/implicit weights.
+ /api/trends returns WoW deltas; seed two time windows to verify math.
+ /api/alerts shows drops/spikes and misrep flags.
+ UI renders with graceful empty states.
+Cost & performance guardrails
+Batch analyze only new answers.
+Cap answer_text length (e.g., 12k chars).
+Use a cost-efficient model (swap via env).
+Exponential backoff + retry ×2 on API errors.
+Log token usage per run.
+Deliverables
+backend/ (FastAPI) with routes above + SQLAlchemy models
+frontend/ (React) components for Sentiment, SOV, Heatmap, Alerts, Misrep
+seed.py + README.md with run instructions:
+pip install -r requirements.txt
+uvicorn main:app --reload
+cd frontend && npm i && npm run dev
