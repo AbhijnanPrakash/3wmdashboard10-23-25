@@ -2,7 +2,7 @@
 REST API routes for GAAR Intelligence Platform
 """
 from datetime import datetime, timedelta
-from typing import List, Optional
+from typing import List, Optional, Dict
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -13,6 +13,7 @@ from backend import models
 from backend import ai_analyzer
 from backend import sov_calculator
 from backend import trends_engine
+from backend.connectors import perplexity, reddit, gplaces
 
 router = APIRouter(prefix="/api")
 
@@ -242,3 +243,252 @@ async def get_topics_heatmap():
             })
         
         return {"heatmap": heatmap_data}
+
+
+# ============================================================================
+# NEW REAL-DATA INGESTION ENDPOINTS
+# ============================================================================
+
+class IngestAIRequest(BaseModel):
+    engine: str = "perplexity"
+    prompts: List[str]
+    topic: Optional[str] = None
+    client_brand: str
+    competitor_hints: List[str] = []
+
+
+class IngestSocialRequest(BaseModel):
+    brand: str
+    limit: int = 25
+    place_id: Optional[str] = None
+
+
+@router.post("/ingest/ai")
+async def ingest_ai_answers(body: IngestAIRequest):
+    """
+    Ingest real AI-generated answers from Perplexity API with automatic analysis.
+    This endpoint:
+    1. Creates prompts in the database
+    2. Queries Perplexity API for answers
+    3. Stores answers with citations
+    4. Automatically analyzes sentiment and extracts brand mentions
+    """
+    with get_db() as db:
+        # Get or create engine
+        engine = db.query(models.Engine).filter_by(name=body.engine).first()
+        if not engine:
+            engine = models.Engine(name=body.engine)
+            db.add(engine)
+            db.flush()
+        
+        # Get or create client brand
+        brand = db.query(models.Brand).filter_by(name=body.client_brand).first()
+        if not brand:
+            brand = models.Brand(name=body.client_brand, is_client=True)
+            db.add(brand)
+            db.flush()
+        
+        created_ids = []
+        for prompt_text in body.prompts:
+            # Create prompt
+            prompt = models.Prompt(
+                topic=body.topic or "general",
+                prompt_text=prompt_text,
+                priority=7,
+                active=True
+            )
+            db.add(prompt)
+            db.flush()
+            
+            # Query Perplexity API
+            perplexity_response = await perplexity.ask(prompt_text)
+            
+            # Store answer
+            answer = models.Answer(
+                engine_id=engine.id,
+                prompt_id=prompt.id,
+                answer_text=perplexity_response["answer"],
+                captured_at=datetime.utcnow()
+            )
+            db.add(answer)
+            db.flush()
+            
+            # Analyze the answer
+            analysis_result = ai_analyzer.analyze_answer(
+                answer_text=answer.answer_text,
+                client_brand=body.client_brand,
+                competitor_hints=body.competitor_hints
+            )
+            
+            # Store analysis
+            analysis = models.Analysis(
+                answer_id=answer.id,
+                sentiment_score=analysis_result.get("sentiment_score", 0.0),
+                sentiment_label=analysis_result.get("sentiment_label", "neutral"),
+                sentiment_rationale=analysis_result.get("sentiment_rationale"),
+                misrep_flag=analysis_result.get("misrep_flag", False),
+                misrep_notes=analysis_result.get("misrep_notes", "")
+            )
+            db.add(analysis)
+            db.flush()
+            
+            # Store mentions
+            for mention_data in analysis_result.get("mentions", []):
+                # Get or create brand
+                mentioned_brand = db.query(models.Brand).filter_by(
+                    name=mention_data["brand"]
+                ).first()
+                if not mentioned_brand:
+                    mentioned_brand = models.Brand(
+                        name=mention_data["brand"],
+                        is_client=(mention_data["brand"].lower() == body.client_brand.lower())
+                    )
+                    db.add(mentioned_brand)
+                    db.flush()
+                
+                # Create mention
+                mention = models.Mention(
+                    answer_id=answer.id,
+                    brand_id=mentioned_brand.id,
+                    mention_type=mention_data["mention_type"],
+                    confidence=mention_data["confidence"],
+                    position=mention_data.get("position")
+                )
+                db.add(mention)
+            
+            db.flush()
+            created_ids.append(answer.id)
+        
+        db.commit()
+        return {
+            "status": "success",
+            "ingested_answer_ids": created_ids,
+            "count": len(created_ids)
+        }
+
+
+@router.post("/ingest/social")
+async def ingest_social_mentions(body: IngestSocialRequest):
+    """
+    Ingest social media mentions from Reddit and optionally Google Places.
+    Searches for brand mentions and stores them for sentiment analysis.
+    """
+    with get_db() as db:
+        # Get or create brand
+        brand = db.query(models.Brand).filter_by(name=body.brand).first()
+        if not brand:
+            brand = models.Brand(name=body.brand, is_client=True)
+            db.add(brand)
+            db.flush()
+        
+        items_added = 0
+        
+        # Ingest Reddit mentions
+        reddit_data = await reddit.search_brand(body.brand, limit=body.limit)
+        for child in reddit_data.get("data", {}).get("children", []):
+            post_data = child.get("data", {})
+            text = post_data.get("selftext") or post_data.get("body") or post_data.get("title") or ""
+            if not text:
+                continue
+            
+            created_timestamp = post_data.get("created_utc", datetime.utcnow().timestamp())
+            
+            social_mention = models.SocialMention(
+                brand_id=brand.id,
+                platform="reddit",
+                source_id=post_data.get("id"),
+                text=text,
+                url="https://reddit.com" + post_data.get("permalink", ""),
+                created_at=datetime.utcfromtimestamp(created_timestamp),
+                meta={
+                    "subreddit": post_data.get("subreddit"),
+                    "score": post_data.get("score"),
+                    "author": post_data.get("author")
+                }
+            )
+            db.add(social_mention)
+            items_added += 1
+        
+        # Ingest Google Places reviews if place_id provided
+        if body.place_id:
+            places_data = await gplaces.place_reviews(body.place_id, max_reviews=50)
+            for review in places_data.get("reviews", []):
+                review_timestamp = review.get("time", int(datetime.utcnow().timestamp()))
+                
+                social_mention = models.SocialMention(
+                    brand_id=brand.id,
+                    platform="gplaces",
+                    source_id=str(review_timestamp),
+                    text=review.get("text", ""),
+                    url=None,
+                    created_at=datetime.utcfromtimestamp(review_timestamp),
+                    meta={
+                        "rating": review.get("rating"),
+                        "author": review.get("author_name")
+                    }
+                )
+                db.add(social_mention)
+                items_added += 1
+        
+        db.commit()
+        return {
+            "status": "success",
+            "brand": body.brand,
+            "items_ingested": items_added
+        }
+
+
+@router.get("/perception")
+async def get_brand_perception(brand: str, window: str = "7d"):
+    """
+    Analyze brand perception from social media mentions.
+    Aggregates sentiment from Reddit posts and Google Places reviews.
+    """
+    with get_db() as db:
+        # Parse time window
+        days = int(window.rstrip("d"))
+        since = datetime.utcnow() - timedelta(days=days)
+        
+        # Get brand
+        brand_obj = db.query(models.Brand).filter_by(name=brand).first()
+        if not brand_obj:
+            raise HTTPException(status_code=404, detail="Brand not found")
+        
+        # Get social mentions
+        mentions = db.query(models.SocialMention).filter(
+            and_(
+                models.SocialMention.brand_id == brand_obj.id,
+                models.SocialMention.created_at >= since
+            )
+        ).all()
+        
+        if not mentions:
+            return {
+                "brand": brand,
+                "window": window,
+                "count": 0,
+                "avg_sentiment": None,
+                "label": "neutral",
+                "rationale": "No social mentions found in this time window"
+            }
+        
+        # Combine texts for analysis (truncate to avoid token limits)
+        texts = [m.text[:2000] for m in mentions]
+        combined = "\n\n---\n\n".join(texts)[:12000]
+        
+        # Analyze combined sentiment
+        analysis_result = ai_analyzer.analyze_answer(
+            answer_text=combined,
+            client_brand=brand,
+            competitor_hints=[]
+        )
+        
+        return {
+            "brand": brand,
+            "window": window,
+            "count": len(mentions),
+            "avg_sentiment": analysis_result.get("sentiment_score"),
+            "label": analysis_result.get("sentiment_label"),
+            "rationale": analysis_result.get("sentiment_rationale"),
+            "platforms": list(set(m.platform for m in mentions))
+        }

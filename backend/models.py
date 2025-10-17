@@ -43,6 +43,7 @@ class Brand(Base):
     is_client = Column(Boolean, default=False)
     
     mentions = relationship("Mention", back_populates="brand")
+    social_mentions = relationship("SocialMention", back_populates="brand")
 
 
 class Answer(Base):
@@ -118,3 +119,19 @@ class Alert(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     resolved = Column(Boolean, default=False)
     resolved_at = Column(DateTime, nullable=True)
+
+
+class SocialMention(Base):
+    """Social media mentions from Reddit, Google Places, etc."""
+    __tablename__ = "social_mentions"
+    
+    id = Column(Integer, primary_key=True)
+    brand_id = Column(Integer, ForeignKey("brands.id"), nullable=False)
+    platform = Column(String(50), nullable=False)  # reddit, gplaces, twitter, etc.
+    source_id = Column(String(200), nullable=True)  # platform-specific ID
+    text = Column(Text, nullable=False)
+    url = Column(String(1000), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    meta = Column(JSON, nullable=True)  # platform-specific metadata (score, rating, author, etc.)
+    
+    brand = relationship("Brand", back_populates="social_mentions")
