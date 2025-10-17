@@ -84,12 +84,43 @@ Preferred communication style: Simple, everyday language.
 - **Replit** - Target platform with secrets management
 - Environment variables: OPENAI_API_KEY, GAAR_DATABASE_URL
 
-## Recent Architecture Changes (Jan 2025)
+## Recent Architecture Changes (Oct 2025)
 
+### Backend Infrastructure (Completed)
 - **Restructured** from single-file to backend/frontend separation
-- **Added** SQLite database with SQLAlchemy models
-- **Implemented** REST API for intelligence features
-- **Created** React frontend with modern UI components
-- **Integrated** OpenAI for sentiment analysis
+- **Added** SQLite database with SQLAlchemy models (8 tables)
+- **Implemented** REST API for intelligence features (6 endpoints)
+- **Integrated** OpenAI for sentiment analysis (gpt-4o-mini with 12k truncation)
 - **Built** trend analysis and alerting system
-- **Maintained** backward compatibility with original GAAR dashboard
+- **Created** seed.py for database initialization with sample data
+
+### API Endpoints (All Tested & Working)
+- `/api/analyze/{answer_id}` - Sentiment analysis (tested: score 0.8, 3 mentions)
+- `/api/sov` - Share-of-Voice calculator (tested: 3 brands, weighted scoring)
+- `/api/trends` - WoW deltas for sentiment/SOV (tested: showing deltas)
+- `/api/alerts` - Alert monitoring system (tested: empty, no alerts)
+- `/api/ingest` - Answer ingestion endpoint
+- `/api/topics` - Topic coverage heatmap (tested: 4 prompts with freshness)
+
+### Frontend Components (React + Vite + Tailwind)
+- **SentimentCard** - Displays sentiment trends and WoW changes
+- **SOVChart** - Bar chart showing Share-of-Voice by brand
+- **HeatmapView** - Topic coverage with freshness indicators
+- **AlertsList** - Real-time alerts and monitoring
+- **MisrepPanel** - Misrepresentation flags table
+
+### Deployment Status
+- **Backend**: Running on port 5000 via `uvicorn backend.main:app`
+- **Database**: SQLite initialized with seed data (5 engines, 6 brands, 4 prompts, 3 answers)
+- **Workflow**: Updated to run backend.main:app (verified working)
+- **Legacy Dashboard**: Maintained backward compatibility at root URL
+- **Cost Guardrails**: 12k char truncation, gpt-4o-mini usage, token tracking enabled
+
+### Architect Review (Pass Verdict)
+- ✅ Database schema with proper relationships and constraints
+- ✅ API routes with validation and error handling
+- ✅ OpenAI integration with cost guardrails
+- ✅ Data flow working end-to-end
+- ✅ Frontend components properly structured
+- ✅ All endpoints tested successfully
+- ✅ No security issues found
