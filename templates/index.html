@@ -1027,59 +1027,57 @@
       
       <form method="post" action="/combined-analysis">
         <div class="form-section">
-          <h3 style="margin-bottom: 16px; color: var(--text);">📊 Content Performance Audit</h3>
+          <div class="form-row">
+            <div>
+              <label>Your Website URL</label>
+              <input type="text" name="url" placeholder="https://example.com" required />
+            </div>
+            <div>
+              <label>Your Brand/Company Name</label>
+              <input type="text" name="brand_name" placeholder="e.g., Acme Corp" required />
+            </div>
+          </div>
+          
           <div class="form-row">
             <div>
               <label>Target Keyword/Topic</label>
-              <input type="text" name="keyword" placeholder="e.g., aroma bakery philly" />
+              <input type="text" name="keyword" placeholder="e.g., cloud security solutions" />
             </div>
             <div>
-              <label>Your Website URL</label>
-              <input type="text" name="url" placeholder="https://bloubergfamilypractice.co.za" />
+              <label>Industry/Sector</label>
+              <input type="text" name="industry" placeholder="e.g., Technology, Healthcare, Finance" />
             </div>
           </div>
+          
           <div class="form-row">
             <div>
               <label>Pages to Analyze</label>
               <input type="number" name="max_pages" min="1" max="15" value="3" />
             </div>
-          </div>
-          
-          <h3 style="margin: 24px 0 16px; color: var(--text);">🔍 Brand Visibility Testing</h3>
-          <div class="form-row">
             <div>
-              <label>Your Brand/Company Name</label>
-              <input type="text" name="brand_name" placeholder="e.g., Aroma Bakery" />
-            </div>
-            <div>
-              <label>Industry/Sector</label>
-              <input type="text" name="industry" placeholder="e.g., Technology, Healthcare, Finance, Marketing" />
-            </div>
-          </div>
-          
-          <div>
-            <label>AI Platforms to Monitor</label>
-            <div class="providers">
-              <label class="chip">
-                <input type="checkbox" name="engines" value="chatgpt" checked> 
-                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDEyQzE2LjQxODMgMTIgMjAgOC40MTgyOCAyMCA0QzIwIDguNDE4MjggMTYuNDE4MyAxMiAxMiAxMlpNMTIgMTJDNy41ODE3IDEyIDQgMTUuNTgxNyA0IDIwQzQgMTUuNTgxNyA3LjU4MTcgMTIgMTIgMTJaTTEyIDEyQzE2LjQxODMgMTIgMjAgMTUuNTgxNyAyMCAyMEMyMCAxNS41ODE3IDE2LjQxODMgMTIgMTIgMTJaTTEyIDEyQzcuNTgxNyAxMiA0IDguNDE4MjggNCA0QzQgOC40MTgyOCA3LjU4MTcgMTIgMTIgMTJaIiBzdHJva2U9IiMwMGE2N2QiIHN0cm9rZS13aWR0aD0iMiIvPgo8L3N2Zz4=" alt="ChatGPT" style="width: 16px; height: 16px;"/>
-                ChatGPT
-              </label>
-              <label class="chip">
-                <input type="checkbox" name="engines" value="gemini"> 
-                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJMMTMuMDkgOC4yNkwyMCA5TDEzLjA5IDE1Ljc0TDEyIDIyTDEwLjkxIDE1Ljc0TDQgOUwxMC45MSA4LjI2TDEyIDJaIiBmaWxsPSIjNjY2NkZGIi8+Cjwvc3ZnPg==" alt="Gemini" style="width: 16px; height: 16px;"/>
-                Gemini
-              </label>
-              <label class="chip">
-                <input type="checkbox" name="engines" value="claude"> 
-                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiIHN0cm9rZT0iI2ZmNjYwMCIgc3Ryb2tlLXdpZHRoPSIyIi8+CjxwYXRoIGQ9Ik04IDEyaDgiIHN0cm9rZT0iI2ZmNjYwMCIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPg==" alt="Claude" style="width: 16px; height: 16px;"/>
-                Claude
-              </label>
-              <label class="chip">
-                <input type="checkbox" name="engines" value="perplexity"> 
-                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJMMTQuMzkgOS4yNkwyMiAxMkwxNC4zOSAxNC43NEwxMiAyMkw5LjYxIDE0Ljc0TDIgMTJMOS42MSA5LjI2TDEyIDJaIiBzdHJva2U9IiMxOWNkZjMiIHN0cm9rZS13aWR0aD0iMiIvPgo8L3N2Zz4=" alt="Perplexity" style="width: 16px; height: 16px;"/>
-                Perplexity
-              </label>
+              <label>AI Platforms to Monitor</label>
+              <div class="providers">
+                <label class="chip">
+                  <input type="checkbox" name="engines" value="chatgpt" checked> 
+                  <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MTAgNDEwIj48cGF0aCBmaWxsPSIjNzQzMzg5IiBkPSJNMzY0LjMsMjA3LjJjMC03LjktNC45LTE1LjMtMTIuNC0xOS44Yy0xMS40LTYuOC0yNC40LTE0LjMtMzEuMi0yM2MtNS45LTcuNS0xMC41LTE5LjUtMTQuNS0zMC41IGMtMi42LTcuMS05LTEyLjMtMTYuNi0xMy40Yy0xMS40LTEuNy0yNC40LTMuNi0zNS4xLTcuMWMtOS4yLTMuMS0xOC44LTkuNy0yNy43LTE1LjhjLTYuNC00LjQtMTUtNC40LTIxLjQsMCBjLTguOSw2LjItMTguNSwxMi43LTI3LjcsMTUuOGMtMTAuNiwzLjYtMjMuNyw1LjQtMzUuMSw3LjFjLTcuNywxLjEtMTQsNi4zLTE2LjYsMTMuNGMtMy45LDEwLjktOC42LDIyLjktMTQuNSwzMC41IGMtNi44LDguOC0xOS44LDE2LjMtMzEuMiwyM2MtNy41LDQuNC0xMi40LDExLjktMTIuNCwxOS44YzAsOS4xLDAsNi4xLDAsMTUuMmMwLDcuOSw0LjksMTUuMywxMi40LDE5LjggYzExLjQsNi44LDI0LjQsMTQuMywzMS4yLDIzYzUuOSw3LjUsMTAuNSwxOS41LDE0LjUsMzAuNWMyLjYsNy4xLDksMTIuMywxNi42LDEzLjRjMTEuNCwxLjcsMjQuNCwzLjYsMzUuMSw3LjEgYzkuMiwzLjEsMTguOCw5LjcsMjcuNywxNS44YzYuNCw0LjQsMTUsNC40LDIxLjQsMGM4LjktNi4yLDE4LjUtMTIuNywyNy43LTE1LjhjMTAuNi0zLjYsMjMuNy01LjQsMzUuMS03LjEgYzcuNy0xLjEsMTQtNi4zLDE2LjYtMTMuNGMzLjktMTAuOSw4LjYtMjIuOSwxNC41LTMwLjVjNi44LTguOCwxOS44LTE2LjMsMzEuMi0yM2M3LjUtNC40LDEyLjQtMTEuOSwxMi40LTE5LjggQzM2NC4zLDIxMy4zLDM2NC4zLDIxNi4zLDM2NC4zLDIwNy4yeiIvPjwvc3ZnPg==" alt="ChatGPT" style="width: 16px; height: 16px;"/>
+                  ChatGPT
+                </label>
+                <label class="chip">
+                  <input type="checkbox" name="engines" value="gemini"> 
+                  <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJMMTMuMDkgOC4yNkwyMCA5TDEzLjA5IDE1Ljc0TDEyIDIyTDEwLjkxIDE1Ljc0TDQgOUwxMC45MSA4LjI2TDEyIDJaIiBmaWxsPSIjNjY2NkZGIi8+Cjwvc3ZnPg==" alt="Gemini" style="width: 16px; height: 16px;"/>
+                  Gemini
+                </label>
+                <label class="chip">
+                  <input type="checkbox" name="engines" value="claude"> 
+                  <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iMTYiIGhlaWdodD0iMTYiIHJ4PSI0IiBmaWxsPSIjQ0M5OTY2Ii8+PHBhdGggZD0iTTEyIDZWMThNOCAxMkgxNiIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=" alt="Claude" style="width: 16px; height: 16px;"/>
+                  Claude
+                </label>
+                <label class="chip">
+                  <input type="checkbox" name="engines" value="perplexity"> 
+                  <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDJMMTQuMzkgOS4yNkwyMiAxMkwxNC4zOSAxNC43NEwxMiAyMkw5LjYxIDE0Ljc0TDIgMTJMOS42MSA5LjI2TDEyIDJaIiBzdHJva2U9IiMxOWNkZjMiIHN0cm9rZS13aWR0aD0iMiIvPgo8L3N2Zz4=" alt="Perplexity" style="width: 16px; height: 16px;"/>
+                  Perplexity
+                </label>
+              </div>
             </div>
           </div>
           
