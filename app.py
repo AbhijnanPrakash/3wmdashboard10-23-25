@@ -1110,14 +1110,6 @@ INDEX_HTML = """
               <label>Pages to Analyze</label>
               <input type="number" name="max_pages" min="1" max="15" value="3" />
             </div>
-            <div>
-              <label>AI Analysis Engines</label>
-              <div class="providers">
-                <label class="chip"><input type="checkbox" name="providers" value="openai" checked> OpenAI</label>
-                <label class="chip"><input type="checkbox" name="providers" value="anthropic"> Anthropic</label>
-                <label class="chip"><input type="checkbox" name="providers" value="google"> Google</label>
-              </div>
-            </div>
           </div>
           
           <h3 style="margin: 24px 0 16px; color: var(--text);">🔍 Brand Visibility Testing</h3>
