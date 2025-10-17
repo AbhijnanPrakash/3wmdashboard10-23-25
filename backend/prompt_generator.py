@@ -6,16 +6,59 @@ and generates contextual AI prompts for visibility auditing.
 """
 import httpx
 import json
+import ipaddress
+import socket
 from typing import Dict, List, Tuple, Any
 from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
 from openai import AsyncOpenAI
 
 
+def validate_url(url: str) -> bool:
+    """
+    Validate URL for security (prevent SSRF attacks).
+    Only allows HTTPS from public domains.
+    Resolves DNS to check for private IPs.
+    """
+    try:
+        parsed = urlparse(url)
+        
+        if parsed.scheme not in ["https"]:
+            return False
+        
+        hostname = parsed.hostname
+        if not hostname:
+            return False
+        
+        blocked_keywords = ["localhost", "metadata", "internal", "169.254"]
+        if any(keyword in hostname.lower() for keyword in blocked_keywords):
+            return False
+        
+        try:
+            ip_obj = ipaddress.ip_address(hostname)
+            if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local:
+                return False
+        except ValueError:
+            try:
+                resolved_ips = socket.getaddrinfo(hostname, None)
+                for result in resolved_ips:
+                    ip_str = result[4][0]
+                    ip_obj = ipaddress.ip_address(ip_str)
+                    if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local:
+                        return False
+            except (socket.gaierror, ValueError):
+                return False
+        
+        return True
+        
+    except Exception:
+        return False
+
+
 async def fetch_page(client: httpx.AsyncClient, url: str) -> Tuple[str, Dict[str, Any]]:
     """Fetch a page and extract structured brand context."""
     try:
-        r = await client.get(url, timeout=20, follow_redirects=True)
+        r = await client.get(url, timeout=20, follow_redirects=False)
         r.raise_for_status()
         html = r.text
         soup = BeautifulSoup(html, "lxml")
@@ -46,6 +89,9 @@ async def crawl_website(base_url: str, max_pages: int = 5) -> List[Dict[str, Any
     Crawl a website and extract brand context from key pages.
     Targets: /, /about, /products, /services, /solutions
     """
+    if not validate_url(base_url):
+        raise ValueError(f"Invalid or unsafe URL: {base_url}")
+    
     parsed = urlparse(base_url)
     base_domain = f"{parsed.scheme}://{parsed.netloc}"
     
@@ -66,7 +112,7 @@ async def crawl_website(base_url: str, max_pages: int = 5) -> List[Dict[str, Any
     urls_to_crawl = list(dict.fromkeys(urls_to_crawl))[:max_pages]
     
     pages = []
-    async with httpx.AsyncClient(follow_redirects=True) as client:
+    async with httpx.AsyncClient(follow_redirects=False) as client:
         for url in urls_to_crawl:
             html, context = await fetch_page(client, url)
             if html and "error" not in context:
@@ -227,20 +273,24 @@ Example:
         return prompts[:count]
         
     except Exception as e:
-        return [
-            {
-                "prompt_text": f"What is {company_name}?",
-                "category": "brand_specific"
-            },
-            {
-                "prompt_text": f"Best {keyword} tools in {industry}",
-                "category": "industry"
-            },
-            {
-                "prompt_text": f"Compare {company_name} with competitors",
-                "category": "comparison"
-            }
+        base_prompts = [
+            {"prompt_text": f"What is {company_name}?", "category": "brand_specific"},
+            {"prompt_text": f"How does {company_name} work?", "category": "brand_specific"},
+            {"prompt_text": f"Is {company_name} good for small businesses?", "category": "brand_specific"},
+            {"prompt_text": f"What are the key features of {company_name}?", "category": "feature"},
+            {"prompt_text": f"Best {keyword} tools in {industry}", "category": "industry"},
+            {"prompt_text": f"Top {keyword} solutions for 2025", "category": "industry"},
+            {"prompt_text": f"Compare {company_name} with competitors", "category": "comparison"},
+            {"prompt_text": f"What makes {company_name} different?", "category": "comparison"},
+            {"prompt_text": f"{company_name} vs other {keyword} platforms", "category": "comparison"},
+            {"prompt_text": f"Who should use {company_name}?", "category": "brand_specific"},
+            {"prompt_text": f"{company_name} pricing and plans", "category": "feature"},
+            {"prompt_text": f"Is {company_name} worth it?", "category": "brand_specific"},
+            {"prompt_text": f"Best {industry} tools for startups", "category": "industry"},
+            {"prompt_text": f"How to choose the right {keyword}", "category": "industry"},
+            {"prompt_text": f"{company_name} customer reviews and ratings", "category": "brand_specific"}
         ]
+        return base_prompts[:count]
 
 
 async def generate_prompts_from_website(

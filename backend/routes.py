@@ -521,6 +521,18 @@ async def generate_prompts(body: GeneratePromptsRequest):
     if not api_key:
         raise HTTPException(status_code=500, detail="OPENAI_API_KEY not configured")
     
+    if not (10 <= body.prompt_count <= 25):
+        raise HTTPException(
+            status_code=400,
+            detail="prompt_count must be between 10 and 25"
+        )
+    
+    if not prompt_generator.validate_url(body.website):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or unsafe URL. Only HTTPS from public domains is allowed."
+        )
+    
     result = await prompt_generator.generate_prompts_from_website(
         company_name=body.company_name,
         website=body.website,
