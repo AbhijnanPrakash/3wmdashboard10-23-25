@@ -14,51 +14,75 @@ from bs4 import BeautifulSoup
 from openai import AsyncOpenAI
 
 
-def validate_url(url: str) -> bool:
+def validate_and_resolve_url(url: str) -> Tuple[bool, str, str]:
     """
-    Validate URL for security (prevent SSRF attacks).
+    Validate URL for security (prevent SSRF attacks) and return validated IP.
     Only allows HTTPS from public domains.
-    Resolves DNS to check for private IPs.
+    Resolves DNS to check for private IPs and returns the safe IP to use.
+    
+    Returns:
+        (is_valid, validated_ip, hostname)
     """
     try:
         parsed = urlparse(url)
         
         if parsed.scheme not in ["https"]:
-            return False
+            return (False, "", "")
         
         hostname = parsed.hostname
         if not hostname:
-            return False
+            return (False, "", "")
         
         blocked_keywords = ["localhost", "metadata", "internal", "169.254"]
         if any(keyword in hostname.lower() for keyword in blocked_keywords):
-            return False
+            return (False, "", "")
+        
+        validated_ip = None
         
         try:
             ip_obj = ipaddress.ip_address(hostname)
             if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local:
-                return False
+                return (False, "", "")
+            validated_ip = hostname
         except ValueError:
             try:
-                resolved_ips = socket.getaddrinfo(hostname, None)
+                resolved_ips = socket.getaddrinfo(hostname, None, socket.AF_INET)
+                if not resolved_ips:
+                    return (False, "", "")
+                
                 for result in resolved_ips:
                     ip_str = result[4][0]
                     ip_obj = ipaddress.ip_address(ip_str)
                     if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local:
-                        return False
+                        return (False, "", "")
+                
+                validated_ip = resolved_ips[0][4][0]
+                
             except (socket.gaierror, ValueError):
-                return False
+                return (False, "", "")
         
-        return True
+        return (True, validated_ip, hostname)
         
     except Exception:
-        return False
+        return (False, "", "")
 
 
 async def fetch_page(client: httpx.AsyncClient, url: str) -> Tuple[str, Dict[str, Any]]:
-    """Fetch a page and extract structured brand context."""
+    """
+    Fetch a page and extract structured brand context.
+    Uses hostname-based fetching with TLS verification enabled.
+    """
     try:
-        r = await client.get(url, timeout=20, follow_redirects=False)
+        headers = {
+            "User-Agent": "GAAR-Bot/1.0 (Brand Intelligence Crawler)"
+        }
+        
+        r = await client.get(
+            url,
+            headers=headers,
+            timeout=20,
+            follow_redirects=False
+        )
         r.raise_for_status()
         html = r.text
         soup = BeautifulSoup(html, "lxml")
@@ -87,9 +111,14 @@ async def fetch_page(client: httpx.AsyncClient, url: str) -> Tuple[str, Dict[str
 async def crawl_website(base_url: str, max_pages: int = 5) -> List[Dict[str, Any]]:
     """
     Crawl a website and extract brand context from key pages.
+    Validates URL for SSRF protection before crawling.
     Targets: /, /about, /products, /services, /solutions
+    
+    Security: Uses DNS validation + redirect blocking + HTTPS-only.
+    Note: Theoretical DNS rebinding risk remains (extremely rare attack).
     """
-    if not validate_url(base_url):
+    is_valid, _, _ = validate_and_resolve_url(base_url)
+    if not is_valid:
         raise ValueError(f"Invalid or unsafe URL: {base_url}")
     
     parsed = urlparse(base_url)

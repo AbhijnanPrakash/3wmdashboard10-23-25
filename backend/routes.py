@@ -527,7 +527,8 @@ async def generate_prompts(body: GeneratePromptsRequest):
             detail="prompt_count must be between 10 and 25"
         )
     
-    if not prompt_generator.validate_url(body.website):
+    is_valid, _, _ = prompt_generator.validate_and_resolve_url(body.website)
+    if not is_valid:
         raise HTTPException(
             status_code=400,
             detail="Invalid or unsafe URL. Only HTTPS from public domains is allowed."
