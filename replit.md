@@ -50,6 +50,7 @@ Preferred communication style: Simple, everyday language.
 - **Trend Analysis** - Week-over-week deltas with automated alerting
 - **Topic Coverage** - Heatmap showing prompt coverage and freshness
 - **Alert System** - Automatic alerts for SOV drops, sentiment dips, visibility gaps, misrep flags
+- **GAAR Score Engine** - Comprehensive 0-100 brand visibility score across AI engines with weighted formula
 - **Legacy GAAR Scoring** - Dimensional scoring (0-100) for content optimization
 
 ### Frontend Architecture
@@ -114,7 +115,8 @@ Preferred communication style: Simple, everyday language.
 - `/api/ingest/ai` - Ingest real AI answers from Perplexity with auto-analysis
 - `/api/ingest/social` - Ingest social mentions from Reddit and Google Places
 - `/api/perception` - Aggregate social sentiment analysis for brands
-- `/api/generate-prompts` - **NEW**: Dynamic Prompt Generator (crawls website → BIP → smart prompts)
+- `/api/generate-prompts` - Dynamic Prompt Generator (crawls website → BIP → smart prompts)
+- `/api/gaar_score` - **NEW**: GAAR Score Engine (0-100 brand visibility score with weighted formula)
 
 ### Frontend Components (React + Vite + Tailwind)
 - **SentimentCard** - Displays sentiment trends and WoW changes
@@ -141,7 +143,7 @@ Preferred communication style: Simple, everyday language.
 - ✅ **Smart Organization**: Intelligence Analytics appear first, AI Engine Search Results moved to bottom
 - ✅ **No Mock Data**: MockProvider removed from automatic audit flow for production-ready results
 
-### Dynamic Prompt Generator (Oct 17, 2025) - **NEW**
+### Dynamic Prompt Generator (Oct 17, 2025)
 - ✅ **Website Crawler**: Securely crawls company websites (max 5 pages, 20s timeout)
 - ✅ **Brand Intelligence Profile**: GPT-4o-mini extracts brand summary, audience, tone, differentiators
 - ✅ **Smart Prompt Generation**: Generates 10-25 contextual prompts across 4 categories
@@ -151,6 +153,18 @@ Preferred communication style: Simple, everyday language.
 - ✅ **Input Validation**: Enforces prompt_count 10-25, rejects unsafe URLs
 - ✅ **Architect Approved**: Production-ready with documented residual DNS rebinding risk (extremely rare)
 
+### GAAR Score Engine (Oct 17, 2025) - **NEW**
+- ✅ **Comprehensive Scoring**: Calculates 0-100 brand visibility score across all AI engines
+- ✅ **Per-Engine Metrics**: V_e (Visibility), S_e (Sentiment), C_e (Citations), F_e (Freshness)
+- ✅ **Weighted Formula**: E_Score = 0.4×V + 0.3×S + 0.2×C + 0.1×F per engine
+- ✅ **Engine Weights**: Perplexity 35%, Google AI 30%, ChatGPT 25%, Claude 10%
+- ✅ **Modifiers**: K factor (citations quality), SPM (social perception), TBF (freshness)
+- ✅ **Final Formula**: Base × (0.8 + 0.2×K) + 5×(SPM + TBF)
+- ✅ **API Endpoint**: GET /api/gaar_score?brand={name}&window={days}
+- ✅ **Tested**: Returns full breakdown with per-engine scores and modifiers
+- ✅ **Architect Approved**: Formula correctly implemented, ready for production use
+- 📝 **Future Enhancement**: Citations not yet stored in schema (C_e and K use neutral defaults until citation capture added)
+
 ### Architect Review (Pass Verdict)
 - ✅ Database schema with proper relationships and constraints
 - ✅ API routes with validation and error handling
@@ -159,4 +173,5 @@ Preferred communication style: Simple, everyday language.
 - ✅ Frontend components properly structured
 - ✅ All endpoints tested successfully
 - ✅ Dynamic Prompt Generator security implementation approved
+- ✅ GAAR Score Engine formula correctly implemented with proper weighting
 - ✅ No critical security issues
