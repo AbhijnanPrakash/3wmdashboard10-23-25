@@ -543,7 +543,7 @@ async def generate_prompts(body: GeneratePromptsRequest):
                 priority=5,
                 active=True,
                 category=prompt_data.get("category"),
-                metadata={
+                meta={
                     "generated_from": "dynamic_prompt_generator",
                     "company": body.company_name,
                     "industry": body.industry,
