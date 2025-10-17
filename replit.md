@@ -121,7 +121,9 @@ Preferred communication style: Simple, everyday language.
 - ✅ **Auto-Loading**: Share-of-Voice, Trends, Topics, and Alerts automatically fetch after audit completes
 - ✅ **Seamless UX**: No need to navigate to separate dashboard - everything in one view
 - ✅ **Real-time Data**: JavaScript fetches live data from API endpoints when results are displayed
-- ✅ **Premium Design**: Glassmorphism effects, gradient styling, and polished visual hierarchy
+- ✅ **Clean Design**: Minimal white backgrounds, simple borders, professional data-focused aesthetic
+- ✅ **Table-Based SOV**: Share of Voice displayed as clean data table (Rank, Brand, %, Mentions)
+- ✅ **Fixed 3x3 Grid**: Score Breakdown displays all 9 GAAR dimensions in fixed 3-column layout
 - ✅ **Smart Organization**: Intelligence Analytics appear first, AI Engine Search Results moved to bottom
 - ✅ **No Mock Data**: MockProvider removed from automatic audit flow for production-ready results
 
