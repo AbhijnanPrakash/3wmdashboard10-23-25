@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GAAR Intelligence Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-gray-900 text-white">
+    <div class="container mx-auto px-4 py-8">
+        <div class="mb-8">
+            <h1 class="text-4xl font-bold mb-2 bg-gradient-to-r from-cyan-400 to-green-400 bg-clip-text text-transparent">
+                GAAR™ Intelligence Dashboard
+            </h1>
+            <p class="text-gray-400">Real-time AI search visibility analytics</p>
+        </div>
+
+        <!-- Sentiment Analysis -->
+        <div class="bg-gray-800 rounded-lg p-6 mb-6">
+            <h2 class="text-2xl font-semibold mb-4">Sentiment Analysis</h2>
+            <div id="sentiment-data" class="text-gray-300">Loading...</div>
+        </div>
+
+        <!-- Share of Voice -->
+        <div class="bg-gray-800 rounded-lg p-6 mb-6">
+            <h2 class="text-2xl font-semibold mb-4">Share of Voice</h2>
+            <canvas id="sov-chart" width="400" height="200"></canvas>
+        </div>
+
+        <!-- Trends -->
+        <div class="bg-gray-800 rounded-lg p-6 mb-6">
+            <h2 class="text-2xl font-semibold mb-4">Week-over-Week Trends</h2>
+            <div id="trends-data" class="text-gray-300">Loading...</div>
+        </div>
+
+        <!-- Topic Heatmap -->
+        <div class="bg-gray-800 rounded-lg p-6 mb-6">
+            <h2 class="text-2xl font-semibold mb-4">Topic Coverage</h2>
+            <div id="topics-data" class="space-y-2">Loading...</div>
+        </div>
+
+        <!-- Alerts -->
+        <div class="bg-gray-800 rounded-lg p-6">
+            <h2 class="text-2xl font-semibold mb-4">Active Alerts</h2>
+            <div id="alerts-data" class="text-gray-300">Loading...</div>
+        </div>
+    </div>
+
+    <script>
+        // Fetch and display sentiment analysis
+        fetch('/api/analyze/1?client_brand=3%20Wired%20Minds', {method: 'POST'})
+            .then(r => r.json())
+            .then(data => {
+                const sentimentDiv = document.getElementById('sentiment-data');
+                if (data.message === "Already analyzed") {
+                    sentimentDiv.innerHTML = `<p class="text-cyan-400">✓ Analysis ID: ${data.analysis_id} - Data shown in SOV and Trends below</p>`;
+                } else {
+                    sentimentDiv.innerHTML = `
+                        <p class="mb-2"><strong>Score:</strong> ${data.sentiment.score} (${data.sentiment.label})</p>
+                        <p class="mb-2"><strong>Rationale:</strong> ${data.sentiment.rationale}</p>
+                        <p><strong>Mentions Found:</strong> ${data.mentions_found}</p>
+                    `;
+                }
+            })
+            .catch(err => {
+                document.getElementById('sentiment-data').innerHTML = `<p class="text-red-400">Error loading: ${err.message}</p>`;
+            });
+
+        // Fetch and display Share of Voice
+        fetch('/api/sov?window=7d')
+            .then(r => r.json())
+            .then(data => {
+                const brands = Object.keys(data.brands);
+                const shares = brands.map(b => data.brands[b].share_pct);
+                const colors = brands.map(b => data.brands[b].is_client ? '#06b6d4' : '#64748b');
+                
+                new Chart(document.getElementById('sov-chart'), {
+                    type: 'bar',
+                    data: {
+                        labels: brands,
+                        datasets: [{
+                            label: 'Share of Voice (%)',
+                            data: shares,
+                            backgroundColor: colors
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            y: { beginAtZero: true, max: 100 }
+                        }
+                    }
+                });
+            });
+
+        // Fetch and display trends
+        fetch('/api/trends')
+            .then(r => r.json())
+            .then(data => {
+                const trendsDiv = document.getElementById('trends-data');
+                trendsDiv.innerHTML = `
+                    <div class="mb-3">
+                        <strong>Sentiment:</strong> 
+                        Current: ${data.sentiment.last_week.toFixed(2)} | 
+                        Change: ${data.sentiment.delta > 0 ? '+' : ''}${data.sentiment.delta.toFixed(2)}
+                    </div>
+                    <div>
+                        <strong>SOV Mentions:</strong> 
+                        Current: ${data.sov.last_week_mentions} | 
+                        Change: ${data.sov.delta > 0 ? '+' : ''}${data.sov.delta}
+                    </div>
+                `;
+            });
+
+        // Fetch and display topics
+        fetch('/api/topics')
+            .then(r => r.json())
+            .then(data => {
+                const topicsDiv = document.getElementById('topics-data');
+                topicsDiv.innerHTML = data.heatmap.map(topic => `
+                    <div class="flex justify-between items-center bg-gray-700 p-3 rounded">
+                        <div>
+                            <span class="font-semibold">${topic.topic}</span>
+                            <span class="text-sm text-gray-400 ml-2">Priority: ${topic.priority}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-sm">Answers: ${topic.recent_answers}</span>
+                            <span class="text-sm ml-3 ${topic.freshness_days < 7 ? 'text-green-400' : 'text-red-400'}">
+                                ${topic.freshness_days < 999 ? topic.freshness_days + 'd old' : 'No data'}
+                            </span>
+                        </div>
+                    </div>
+                `).join('');
+            });
+
+        // Fetch and display alerts
+        fetch('/api/alerts')
+            .then(r => r.json())
+            .then(data => {
+                const alertsDiv = document.getElementById('alerts-data');
+                if (data.length === 0) {
+                    alertsDiv.innerHTML = '<p class="text-green-400">✓ No active alerts</p>';
+                } else {
+                    alertsDiv.innerHTML = data.map(alert => `
+                        <div class="bg-red-900 p-3 rounded mb-2">
+                            <strong>${alert.alert_type}:</strong> ${alert.message}
+                        </div>
+                    `).join('');
+                }
+            });
+    </script>
+</body>
+</html>

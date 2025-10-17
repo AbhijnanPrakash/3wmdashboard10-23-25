@@ -2798,6 +2798,11 @@ async def combined_analysis(
     
     return templates.TemplateResponse("index.html", {"request": request, "results": combined_results})
 
+@app.get("/intelligence")
+async def intelligence_dashboard(request: Request):
+    """Intelligence Dashboard - Shows real-time analytics from the API"""
+    return templates.TemplateResponse("intelligence_simple.html", {"request": request})
+
 @app.get("/gaar/export.json")
 async def export_gaar_json():
     if not LATEST_GAAR_EXPORT:

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GAAR Intelligence Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-5xl font-bold mb-3 bg-gradient-to-r from-cyan-400 to-green-400 bg-clip-text text-transparent">
+                GAAR™ Intelligence Dashboard
+            </h1>
+            <p class="text-xl text-gray-400">Real-time AI search visibility analytics</p>
+        </div>
+
+        <!-- Share of Voice -->
+        <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 mb-6 border border-gray-700">
+            <h2 class="text-2xl font-bold mb-4 text-cyan-400">📊 Share of Voice</h2>
+            <div id="sov-data" class="space-y-3">
+                <div class="text-center py-4 text-gray-400">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Trends -->
+        <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 mb-6 border border-gray-700">
+            <h2 class="text-2xl font-bold mb-4 text-green-400">📈 Week-over-Week Trends</h2>
+            <div id="trends-data" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="text-center py-4 text-gray-400">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Topic Coverage -->
+        <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 mb-6 border border-gray-700">
+            <h2 class="text-2xl font-bold mb-4 text-purple-400">🎯 Topic Coverage</h2>
+            <div id="topics-data" class="space-y-3">
+                <div class="text-center py-4 text-gray-400">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Alerts -->
+        <div class="bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl p-6 border border-gray-700">
+            <h2 class="text-2xl font-bold mb-4 text-yellow-400">⚠️ Active Alerts</h2>
+            <div id="alerts-data" class="text-gray-300">
+                <div class="text-center py-4 text-gray-400">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-8 text-center text-gray-500 text-sm">
+            <p>Intelligence API v1.0 | <a href="/" class="text-cyan-400 hover:text-cyan-300">← Back to GAAR Audit</a></p>
+        </div>
+    </div>
+
+    <script>
+        // Fetch and display Share of Voice
+        fetch('/api/sov?window=7d')
+            .then(r => r.json())
+            .then(data => {
+                const sovDiv = document.getElementById('sov-data');
+                const brands = Object.entries(data.brands);
+                
+                sovDiv.innerHTML = `
+                    <div class="mb-4 p-3 bg-gray-700 rounded-lg">
+                        <span class="text-sm text-gray-400">Total Mentions: <strong class="text-white">${data.total_mentions}</strong></span>
+                        <span class="mx-3">|</span>
+                        <span class="text-sm text-gray-400">Window: <strong class="text-white">${data.window}</strong></span>
+                    </div>
+                    ${brands.map(([name, info]) => `
+                        <div class="p-4 rounded-lg ${info.is_client ? 'bg-cyan-900/50 border-2 border-cyan-500' : 'bg-gray-700'} mb-3">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <span class="font-bold text-lg ${info.is_client ? 'text-cyan-300' : 'text-white'}">${name}</span>
+                                    ${info.is_client ? '<span class="ml-2 text-xs bg-cyan-500 text-black px-2 py-1 rounded">CLIENT</span>' : ''}
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-3xl font-bold ${info.is_client ? 'text-cyan-400' : 'text-gray-300'}">${info.share_pct.toFixed(1)}%</div>
+                                    <div class="text-sm text-gray-400">${info.count} mentions</div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                `;
+            });
+
+        // Fetch and display trends
+        fetch('/api/trends')
+            .then(r => r.json())
+            .then(data => {
+                const trendsDiv = document.getElementById('trends-data');
+                const sentDelta = data.sentiment.delta;
+                const sovDelta = data.sov.delta;
+                
+                trendsDiv.innerHTML = `
+                    <div class="bg-gray-700 p-5 rounded-lg">
+                        <h3 class="text-lg font-semibold mb-3 text-gray-300">Sentiment Score</h3>
+                        <div class="text-4xl font-bold text-green-400 mb-2">${data.sentiment.last_week.toFixed(2)}</div>
+                        <div class="text-sm ${sentDelta >= 0 ? 'text-green-400' : 'text-red-400'}">
+                            ${sentDelta >= 0 ? '↑' : '↓'} ${sentDelta >= 0 ? '+' : ''}${sentDelta.toFixed(2)} from last week
+                        </div>
+                    </div>
+                    <div class="bg-gray-700 p-5 rounded-lg">
+                        <h3 class="text-lg font-semibold mb-3 text-gray-300">SOV Mentions</h3>
+                        <div class="text-4xl font-bold text-cyan-400 mb-2">${data.sov.last_week_mentions}</div>
+                        <div class="text-sm ${sovDelta >= 0 ? 'text-green-400' : 'text-red-400'}">
+                            ${sovDelta >= 0 ? '↑' : '↓'} ${sovDelta >= 0 ? '+' : ''}${sovDelta} from last week
+                        </div>
+                    </div>
+                `;
+            });
+
+        // Fetch and display topics
+        fetch('/api/topics')
+            .then(r => r.json())
+            .then(data => {
+                const topicsDiv = document.getElementById('topics-data');
+                topicsDiv.innerHTML = data.heatmap.map(topic => {
+                    const isFresh = topic.freshness_days < 7;
+                    const hasData = topic.freshness_days < 999;
+                    
+                    return `
+                        <div class="flex justify-between items-center bg-gray-700 p-4 rounded-lg hover:bg-gray-600 transition">
+                            <div class="flex-1">
+                                <span class="font-semibold text-lg">${topic.topic}</span>
+                                <span class="ml-3 text-xs bg-purple-500 text-white px-2 py-1 rounded">Priority: ${topic.priority}</span>
+                            </div>
+                            <div class="flex items-center gap-6">
+                                <div class="text-right">
+                                    <div class="text-sm text-gray-400">Answers</div>
+                                    <div class="text-xl font-bold">${topic.recent_answers}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-sm text-gray-400">Freshness</div>
+                                    <div class="text-lg font-semibold ${isFresh ? 'text-green-400' : 'text-red-400'}">
+                                        ${hasData ? topic.freshness_days + 'd' : 'No data'}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            });
+
+        // Fetch and display alerts
+        fetch('/api/alerts')
+            .then(r => r.json())
+            .then(data => {
+                const alertsDiv = document.getElementById('alerts-data');
+                if (data.length === 0) {
+                    alertsDiv.innerHTML = `
+                        <div class="text-center py-6">
+                            <div class="text-5xl mb-3">✓</div>
+                            <p class="text-xl text-green-400 font-semibold">No active alerts</p>
+                            <p class="text-gray-400 mt-2">All metrics are within normal ranges</p>
+                        </div>
+                    `;
+                } else {
+                    alertsDiv.innerHTML = data.map(alert => `
+                        <div class="bg-red-900/50 border-l-4 border-red-500 p-4 rounded mb-3">
+                            <div class="flex items-center">
+                                <span class="text-2xl mr-3">🚨</span>
+                                <div>
+                                    <div class="font-bold text-red-300">${alert.alert_type}</div>
+                                    <div class="text-red-200">${alert.message}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            });
+    </script>
+</body>
+</html>
