@@ -32,8 +32,8 @@ async def fetch_page(client: httpx.AsyncClient, url: str) -> Tuple[str, Dict[str
         }
         
         meta_desc = soup.find("meta", attrs={"name": "description"})
-        if meta_desc and meta_desc.get("content"):
-            context["meta_description"] = meta_desc["content"]
+        if meta_desc and hasattr(meta_desc, 'get') and meta_desc.get("content"):
+            context["meta_description"] = meta_desc.get("content", "")
         
         return html, context
         
@@ -143,7 +143,8 @@ Return a JSON object with these fields:
             max_tokens=800
         )
         
-        bip = json.loads(response.choices[0].message.content)
+        content = response.choices[0].message.content or "{}"
+        bip = json.loads(content)
         return bip
         
     except Exception as e:
@@ -219,7 +220,8 @@ Example:
             max_tokens=1500
         )
         
-        result = json.loads(response.choices[0].message.content)
+        content = response.choices[0].message.content or '{"prompts": []}'
+        result = json.loads(content)
         prompts = result.get("prompts", [])
         
         return prompts[:count]

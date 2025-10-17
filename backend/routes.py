@@ -14,6 +14,7 @@ from backend import ai_analyzer
 from backend import sov_calculator
 from backend import trends_engine
 from backend.connectors import perplexity, reddit, gplaces
+from backend import prompt_generator
 
 router = APIRouter(prefix="/api")
 
@@ -35,6 +36,14 @@ class AnalysisResponse(BaseModel):
     misrep_flag: bool
     misrep_notes: Optional[str]
     mentions: List[dict]
+
+
+class GeneratePromptsRequest(BaseModel):
+    company_name: str
+    website: str
+    keyword: str
+    industry: str
+    prompt_count: Optional[int] = 15
 
 
 @router.post("/analyze/{answer_id}")
@@ -492,3 +501,68 @@ async def get_brand_perception(brand: str, window: str = "7d"):
             "rationale": analysis_result.get("sentiment_rationale"),
             "platforms": list(set(m.platform for m in mentions))
         }
+
+
+@router.post("/generate-prompts")
+async def generate_prompts(body: GeneratePromptsRequest):
+    """
+    Dynamic Prompt Generator - Crawls a website and generates contextual AI prompts.
+    
+    This endpoint:
+    1. Crawls the company website to extract brand context
+    2. Builds a Brand Intelligence Profile (BIP) using GPT-4o-mini
+    3. Generates 10-25 smart, contextual prompts
+    4. Stores prompts in the database with categories
+    5. Returns the prompt list ready for auditing
+    """
+    import os
+    
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=500, detail="OPENAI_API_KEY not configured")
+    
+    result = await prompt_generator.generate_prompts_from_website(
+        company_name=body.company_name,
+        website=body.website,
+        keyword=body.keyword,
+        industry=body.industry,
+        api_key=api_key,
+        prompt_count=body.prompt_count
+    )
+    
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+    
+    with get_db() as db:
+        stored_ids = []
+        
+        for prompt_data in result["prompts"]:
+            prompt = models.Prompt(
+                topic=body.keyword,
+                prompt_text=prompt_data["prompt_text"],
+                priority=5,
+                active=True,
+                category=prompt_data.get("category"),
+                metadata={
+                    "generated_from": "dynamic_prompt_generator",
+                    "company": body.company_name,
+                    "industry": body.industry,
+                    "bip": result.get("bip")
+                }
+            )
+            db.add(prompt)
+            db.flush()
+            stored_ids.append(prompt.id)
+        
+        db.commit()
+    
+    return {
+        "brand": body.company_name,
+        "website": body.website,
+        "keyword": body.keyword,
+        "industry": body.industry,
+        "generated_count": result["generated_count"],
+        "stored_prompt_ids": stored_ids,
+        "bip": result.get("bip"),
+        "example_prompts": [p["prompt_text"] for p in result["prompts"][:5]]
+    }

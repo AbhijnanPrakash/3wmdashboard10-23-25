@@ -30,6 +30,8 @@ class Prompt(Base):
     prompt_text = Column(Text, nullable=False)
     priority = Column(Integer, default=5)  # 1-10 scale
     active = Column(Boolean, default=True)
+    category = Column(String(50), nullable=True)  # brand_specific, comparison, industry, feature
+    metadata = Column(JSON, nullable=True)  # Additional context (BIP, generated_from, etc.)
     
     answers = relationship("Answer", back_populates="prompt")
 
