@@ -47,6 +47,13 @@ class GeneratePromptsRequest(BaseModel):
     prompt_count: Optional[int] = 15
 
 
+class BrandAnalysisRequest(BaseModel):
+    company_name: str
+    website: str
+    keyword: str
+    industry: str
+
+
 @router.post("/analyze/{answer_id}")
 async def analyze_answer_endpoint(answer_id: int, client_brand: str = ""):
     """Analyze a specific answer for sentiment and entity extraction"""
@@ -617,3 +624,116 @@ async def get_gaar_score(brand: str, window: str = "7d"):
             raise HTTPException(status_code=404, detail=result["error"])
         
         return result
+
+
+@router.post("/analyze/brand")
+async def analyze_brand_intelligence(body: BrandAnalysisRequest):
+    """
+    Brand Intelligence Analyzer - ChatGPT-powered brand scoring.
+    
+    Crawls the company website, extracts content, and uses ChatGPT (gpt-4o-mini)
+    to analyze brand presentation with 4 key scores:
+    
+    - sentiment_score: -1 to 1 (brand tone and messaging quality)
+    - clarity_score: 0 to 1 (how clear and focused the site communication is)
+    - trust_score: 0 to 1 (perceived credibility)
+    - ai_visibility_score: 0 to 1 (likelihood of AI engines understanding the brand)
+    
+    Returns structured analysis with scores and reasoning.
+    """
+    import os
+    from openai import AsyncOpenAI
+    import json
+    
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=500, detail="OpenAI API key not configured")
+    
+    # Crawl website and extract content
+    try:
+        pages = await prompt_generator.crawl_website(body.website, max_pages=5)
+        
+        if not pages:
+            raise HTTPException(
+                status_code=400,
+                detail="Failed to crawl website. Please check the URL."
+            )
+        
+        website_text = prompt_generator.merge_brand_context(pages)
+        
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Crawling error: {str(e)}")
+    
+    # Analyze with ChatGPT
+    try:
+        client = AsyncOpenAI(api_key=api_key)
+        
+        analysis_prompt = f"""Analyze the following brand and website data.
+
+Company: {body.company_name}
+Industry: {body.industry}
+Keyword: {body.keyword}
+
+Website Text:
+{website_text[:4000]}
+
+Return JSON with the following structure:
+{{
+  "brand_summary": "...",
+  "sentiment_score": float (-1 to 1),
+  "sentiment_label": "positive | neutral | negative",
+  "tone": "professional | casual | promotional | technical | community-oriented | etc.",
+  "clarity_score": float (0-1),
+  "trust_score": float (0-1),
+  "ai_visibility_score": float (0-1),
+  "reasoning": {{
+    "sentiment_explanation": "...",
+    "visibility_explanation": "...",
+    "trust_explanation": "..."
+  }},
+  "keywords_detected": ["...", "..."],
+  "audience_inference": "..."
+}}"""
+        
+        response = await client.chat.completions.create(
+            model="gpt-4o-mini",
+            response_format={"type": "json_object"},
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You are GAAR™, an AI visibility analyst. You analyze website content and brand tone for AI discoverability scoring."
+                },
+                {
+                    "role": "user",
+                    "content": analysis_prompt
+                }
+            ],
+            temperature=0.3,
+            max_tokens=1000
+        )
+        
+        content = response.choices[0].message.content or "{}"
+        result = json.loads(content)
+        
+        # Ensure all required fields are present
+        result.setdefault("sentiment_score", 0.0)
+        result.setdefault("clarity_score", 0.0)
+        result.setdefault("trust_score", 0.0)
+        result.setdefault("ai_visibility_score", 0.0)
+        result.setdefault("reasoning", {})
+        
+        return {
+            "company_name": body.company_name,
+            "website": body.website,
+            "keyword": body.keyword,
+            "industry": body.industry,
+            "analysis": result
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"ChatGPT analysis error: {str(e)}"
+        )
