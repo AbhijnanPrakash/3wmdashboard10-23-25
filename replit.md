@@ -116,7 +116,8 @@ Preferred communication style: Simple, everyday language.
 - `/api/ingest/social` - Ingest social mentions from Reddit and Google Places
 - `/api/perception` - Aggregate social sentiment analysis for brands
 - `/api/generate-prompts` - Dynamic Prompt Generator (crawls website → BIP → smart prompts)
-- `/api/gaar_score` - **NEW**: GAAR Score Engine (0-100 brand visibility score with weighted formula)
+- `/api/gaar_score` - GAAR Score Engine (0-100 brand visibility score with weighted formula)
+- `/api/analyze/brand` - **NEW**: Brand Intelligence Analyzer (ChatGPT-powered scoring)
 
 ### Frontend Components (React + Vite + Tailwind)
 - **SentimentCard** - Displays sentiment trends and WoW changes
@@ -165,16 +166,29 @@ Preferred communication style: Simple, everyday language.
 - ✅ **Architect Approved**: Formula correctly implemented, ready for production use
 - 📝 **Future Enhancement**: Citations not yet stored in schema (C_e and K use neutral defaults until citation capture added)
 
-### Integrated Audit Workflow (Oct 17, 2025) - **NEW**
-- ✅ **Option A (GAAR Score)**: Automatically loads in audit results page
-- ✅ **Option B (Prompt Generator)**: Manual button with form pre-filled from audit data
-- ✅ **Seamless UX**: Both features integrated into existing /combined-analysis results page
+### Brand Intelligence Analyzer (Oct 20, 2025) - **NEW**
+- ✅ **ChatGPT-Powered Analysis**: Uses gpt-4o-mini to analyze brand presentation and messaging
+- ✅ **4 Key Scores**: Sentiment (-1 to 1), Clarity (0-1), Trust (0-1), AI Visibility (0-1)
+- ✅ **Detailed Reasoning**: Each score includes explanation from ChatGPT analysis
+- ✅ **Website Crawling**: Reuses existing secure crawler to extract brand content
+- ✅ **Structured Prompt**: Implements spec-defined prompt for consistent scoring
+- ✅ **Dark Box Design**: 4 colored score boxes matching user's design aesthetic
+- ✅ **Auto-Loading**: Fetches and displays scores automatically after audit completes
+- ✅ **Brand Insights**: Shows brand summary, tone, target audience, and detected keywords
+- ✅ **API Endpoint**: POST /api/analyze/brand with full error handling
+- ✅ **Cost-Effective**: Uses gpt-4o-mini with 4000-char content limit
+
+### Integrated Audit Workflow (Oct 17, 2025)
+- ✅ **GAAR Score**: Automatically loads in audit results page
+- ✅ **Brand Intelligence**: Automatically loads ChatGPT scores after audit
+- ✅ **Prompt Generator**: Manual button with form pre-filled from audit data
+- ✅ **Seamless UX**: All features integrated into existing /combined-analysis results page
 - ✅ **Form Data Passing**: Template context includes form_data dict for JavaScript access
-- ✅ **Auto-Loading**: GAAR Score fetches on page load using submitted brand name
+- ✅ **Auto-Loading**: GAAR Score and Brand Intelligence fetch on page load
 - ✅ **Pre-Fill Logic**: Prompt Generator form defaults to audit URL and brand info
-- ✅ **Cost Control**: Score auto-loads, prompts require user action (prevents unintended costs)
-- ✅ **Clean Design**: Matching white backgrounds, simple borders, professional aesthetic
-- ✅ **Production Ready**: Server running without errors, template rendering successfully
+- ✅ **Cost Control**: Brand Intelligence and GAAR auto-load, prompts require user action
+- ✅ **Clean Design**: Dark boxes with colored headers, professional aesthetic
+- ✅ **Production Ready**: Server running without errors, all features tested
 
 ### Architect Review (Pass Verdict)
 - ✅ Database schema with proper relationships and constraints
