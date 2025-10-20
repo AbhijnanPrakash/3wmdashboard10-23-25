@@ -1,0 +1,89 @@
+GAAR™ Brand Intelligence Analyzer (ChatGPT-Powered Scoring)
+Once you have:
+The 4 user inputs (website, name, keyword, industry)
+The website text extracted (even unfiltered)
+The Brand Intelligence Profile (BIP) generated
+You can now ask ChatGPT to analyze and score the brand using structured reasoning.
+🎯 Goal
+To generate quantitative scores (0–1 or −1 to 1) and qualitative summaries that describe how the brand presents itself online.
+⚙️ Inputs
+{
+  "company_name": "FlowCRM",
+  "industry": "SaaS / Sales Automation",
+  "keyword": "CRM software",
+  "website_text": "<raw extracted website text>"
+}
+🧩 Analysis Prompt Template (JSON-structured)
+This is the prompt GAAR sends to ChatGPT (via your API key) right after crawling:
+analysis = client.chat.completions.create(
+    model="gpt-4o-mini",
+    response_format={"type": "json_object"},
+    messages=[
+        {"role": "system", "content": "You are GAAR™, an AI visibility analyst. You analyze website content and brand tone for AI discoverability scoring."},
+        {"role": "user", "content": f"""
+Analyze the following brand and website data.
+
+Company: {company_name}
+Industry: {industry}
+Keyword: {keyword}
+
+Website Text:
+{website_text[:4000]}
+
+Return JSON with the following structure:
+{{
+  "brand_summary": "...",
+  "sentiment_score": float (-1 to 1),
+  "sentiment_label": "positive | neutral | negative",
+  "tone": "professional | casual | promotional | technical | community-oriented | etc.",
+  "clarity_score": float (0-1),
+  "trust_score": float (0-1),
+  "ai_visibility_score": float (0-1),
+  "reasoning": {{
+    "sentiment_explanation": "...",
+    "visibility_explanation": "...",
+    "trust_explanation": "..."
+  }},
+  "keywords_detected": ["...", "..."],
+  "audience_inference": "..."
+}}
+"""}
+    ]
+)
+🧮 GAAR Analyzer Scoring Logic (ChatGPT Outputs)
+Metric	Range	What It Means
+sentiment_score	−1 → 1	Tone of brand presentation (positive = aspirational, negative = weak messaging)
+clarity_score	0 → 1	How clear and focused the site’s communication is
+trust_score	0 → 1	Perceived credibility (clarity, tone, structure, claims)
+ai_visibility_score	0 → 1	Likelihood of AI engines understanding and referencing the brand
+tone	categorical	Helps define voice type for brand fingerprinting
+keywords_detected	list	Extracted relevant phrases for clustering
+audience_inference	text	Who the brand is addressing based on content tone
+💡 Example Output
+{
+  "brand_summary": "FlowCRM is a SaaS platform that simplifies CRM workflows for small teams with AI-powered automation.",
+  "sentiment_score": 0.84,
+  "sentiment_label": "positive",
+  "tone": "friendly and professional",
+  "clarity_score": 0.78,
+  "trust_score": 0.81,
+  "ai_visibility_score": 0.73,
+  "reasoning": {
+    "sentiment_explanation": "Language is confident, aspirational, and emphasizes user success.",
+    "visibility_explanation": "Strong keyword density around CRM and automation, but lacks structured schema.",
+    "trust_explanation": "Testimonials and feature claims increase credibility."
+  },
+  "keywords_detected": ["CRM", "automation", "sales pipeline", "email sync"],
+  "audience_inference": "Small business owners and sales teams."
+}
+🧩 Scoring Interpretation
+Score Range	Meaning	Recommendation
+0.0–0.4	Weak / confusing messaging	Revise copy, add clarity & authority signals
+0.4–0.7	Moderate visibility potential	Improve structure, add key differentiators
+0.7–1.0	Strong AI alignment	Messaging and tone are well-optimized for AI discoverability
+⚙️ Integration in Replit
+Endpoint: /api/analyze/brand
+Input: company_name, website, keyword, industry
+Output: Structured JSON as above
+Store in analysis table:
+| id | brand | sentiment_score | trust_score | ai_visibility_score | tone | clarity_score | timestamp |
