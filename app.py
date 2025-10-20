@@ -1296,6 +1296,75 @@ INDEX_HTML = """
         {% endif %}
         {% endif %}
 
+        <!-- NEW: Brand Intelligence Analyzer -->
+        <div class="card" style="margin-top: 32px;" id="brand-intelligence-card">
+          <h3>🧠 Brand Intelligence Analyzer</h3>
+          <p style="color: var(--text-muted); margin-bottom: 24px;">
+            ChatGPT-powered analysis of your website's brand presentation and AI discoverability
+          </p>
+          <div id="brand-intelligence-loading" style="text-align: center; padding: 32px; color: var(--text-muted);">
+            Analyzing your brand presentation...
+          </div>
+          <div id="brand-intelligence-content" style="display: none;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+              <!-- Sentiment Score Box -->
+              <div style="background: rgba(66, 184, 131, 0.1); border: 1px solid rgba(66, 184, 131, 0.3); border-radius: 12px; padding: 20px;">
+                <div style="color: #42b883; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 8px;">SENTIMENT SCORE</div>
+                <div style="font-size: 36px; font-weight: 700; color: #fff; margin-bottom: 4px;" id="bi-sentiment-score">--</div>
+                <div style="font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 12px;" id="bi-sentiment-label">Loading...</div>
+                <div style="font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.8);" id="bi-sentiment-explanation">Analyzing brand tone and messaging quality...</div>
+              </div>
+              
+              <!-- Clarity Score Box -->
+              <div style="background: rgba(94, 129, 244, 0.1); border: 1px solid rgba(94, 129, 244, 0.3); border-radius: 12px; padding: 20px;">
+                <div style="color: #5e81f4; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 8px;">CLARITY SCORE</div>
+                <div style="font-size: 36px; font-weight: 700; color: #fff; margin-bottom: 4px;" id="bi-clarity-score">--</div>
+                <div style="font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 12px;">0 = Unclear, 1 = Crystal Clear</div>
+                <div style="font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.8);" id="bi-clarity-explanation">Measuring communication clarity...</div>
+              </div>
+              
+              <!-- Trust Score Box -->
+              <div style="background: rgba(250, 177, 74, 0.1); border: 1px solid rgba(250, 177, 74, 0.3); border-radius: 12px; padding: 20px;">
+                <div style="color: #fab14a; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 8px;">TRUST SCORE</div>
+                <div style="font-size: 36px; font-weight: 700; color: #fff; margin-bottom: 4px;" id="bi-trust-score">--</div>
+                <div style="font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 12px;">Perceived Credibility</div>
+                <div style="font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.8);" id="bi-trust-explanation">Evaluating credibility signals...</div>
+              </div>
+              
+              <!-- AI Visibility Score Box -->
+              <div style="background: rgba(213, 87, 230, 0.1); border: 1px solid rgba(213, 87, 230, 0.3); border-radius: 12px; padding: 20px;">
+                <div style="color: #d557e6; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; margin-bottom: 8px;">AI VISIBILITY SCORE</div>
+                <div style="font-size: 36px; font-weight: 700; color: #fff; margin-bottom: 4px;" id="bi-visibility-score">--</div>
+                <div style="font-size: 11px; color: rgba(255,255,255,0.5); margin-bottom: 12px;">AI Understanding Likelihood</div>
+                <div style="font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.8);" id="bi-visibility-explanation">Checking AI discoverability...</div>
+              </div>
+            </div>
+            
+            <!-- Brand Summary & Additional Info -->
+            <div style="margin-top: 24px; padding: 20px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border);">
+              <h4 style="margin-bottom: 12px; color: var(--text);">Brand Summary</h4>
+              <p style="color: var(--text-muted); line-height: 1.6; margin-bottom: 16px;" id="bi-brand-summary">Loading brand summary...</p>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 16px;">
+                <div>
+                  <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Tone</div>
+                  <div style="font-size: 14px; color: var(--text);" id="bi-tone">--</div>
+                </div>
+                <div>
+                  <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Target Audience</div>
+                  <div style="font-size: 14px; color: var(--text);" id="bi-audience">--</div>
+                </div>
+                <div>
+                  <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Keywords Detected</div>
+                  <div style="font-size: 14px; color: var(--text);" id="bi-keywords">--</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="brand-intelligence-error" style="display: none; color: var(--error); padding: 16px; text-align: center;">
+            Unable to analyze brand. Please check the website URL.
+          </div>
+        </div>
+
         <!-- NEW: GAAR Score Engine Card -->
         <div class="card" style="margin-top: 32px;" id="gaar-score-card">
           <h3>🎯 GAAR™ Intelligence Score</h3>
@@ -1449,6 +1518,81 @@ INDEX_HTML = """
           }
         }
 
+        // Brand Intelligence Analyzer Integration
+        async function loadBrandIntelligence() {
+          const website = "{{ form_data.url if form_data else '' }}";
+          const companyName = "{{ results.entity_card.brand_name if results and results.get('entity_card') else (form_data.brand_name if form_data else '') }}";
+          const keyword = "{{ form_data.keyword if form_data else '' }}";
+          const industry = "{{ form_data.industry if form_data else '' }}";
+
+          if (!website) {
+            document.getElementById('brand-intelligence-loading').style.display = 'none';
+            document.getElementById('brand-intelligence-error').style.display = 'block';
+            document.getElementById('brand-intelligence-error').textContent = 'Website URL not found in audit data';
+            return;
+          }
+
+          try {
+            const response = await fetch('/api/analyze/brand', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                company_name: companyName || 'Your Company',
+                website: website,
+                keyword: keyword || 'business',
+                industry: industry || 'general'
+              })
+            });
+
+            const data = await response.json();
+
+            if (response.status !== 200 || data.detail) {
+              throw new Error(data.detail || 'Failed to analyze brand');
+            }
+
+            const analysis = data.analysis;
+
+            // Update sentiment score
+            document.getElementById('bi-sentiment-score').textContent = analysis.sentiment_score.toFixed(2);
+            document.getElementById('bi-sentiment-label').textContent = analysis.sentiment_label || 'neutral';
+            document.getElementById('bi-sentiment-explanation').textContent = 
+              analysis.reasoning?.sentiment_explanation || 'Sentiment analysis completed';
+
+            // Update clarity score
+            document.getElementById('bi-clarity-score').textContent = analysis.clarity_score.toFixed(2);
+            document.getElementById('bi-clarity-explanation').textContent = 
+              analysis.reasoning?.clarity_explanation || 'Communication clarity evaluated';
+
+            // Update trust score
+            document.getElementById('bi-trust-score').textContent = analysis.trust_score.toFixed(2);
+            document.getElementById('bi-trust-explanation').textContent = 
+              analysis.reasoning?.trust_explanation || 'Credibility assessment completed';
+
+            // Update AI visibility score
+            document.getElementById('bi-visibility-score').textContent = analysis.ai_visibility_score.toFixed(2);
+            document.getElementById('bi-visibility-explanation').textContent = 
+              analysis.reasoning?.visibility_explanation || 'AI discoverability analyzed';
+
+            // Update brand summary
+            document.getElementById('bi-brand-summary').textContent = 
+              analysis.brand_summary || 'Brand summary not available';
+
+            // Update additional info
+            document.getElementById('bi-tone').textContent = analysis.tone || '--';
+            document.getElementById('bi-audience').textContent = analysis.audience_inference || '--';
+            document.getElementById('bi-keywords').textContent = 
+              (analysis.keywords_detected || []).slice(0, 5).join(', ') || '--';
+
+            document.getElementById('brand-intelligence-loading').style.display = 'none';
+            document.getElementById('brand-intelligence-content').style.display = 'block';
+          } catch (error) {
+            console.error('Brand Intelligence error:', error);
+            document.getElementById('brand-intelligence-loading').style.display = 'none';
+            document.getElementById('brand-intelligence-error').style.display = 'block';
+            document.getElementById('brand-intelligence-error').textContent = error.message || 'Unable to analyze brand';
+          }
+        }
+
         // Prompt Generator Integration
         async function generatePrompts() {
           const website = document.getElementById('prompt-website').value.trim();
@@ -1522,8 +1666,12 @@ INDEX_HTML = """
 
         // Auto-load GAAR score when page loads
         if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', loadGAARScore);
+          document.addEventListener('DOMContentLoaded', () => {
+            loadBrandIntelligence();
+            loadGAARScore();
+          });
         } else {
+          loadBrandIntelligence();
           loadGAARScore();
         }
         </script>

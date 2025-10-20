@@ -99,8 +99,13 @@ async def fetch_page(client: httpx.AsyncClient, url: str) -> Tuple[str, Dict[str
         }
         
         meta_desc = soup.find("meta", attrs={"name": "description"})
-        if meta_desc and hasattr(meta_desc, 'get') and meta_desc.get("content"):
-            context["meta_description"] = meta_desc.get("content", "")
+        if meta_desc:
+            try:
+                content = meta_desc.get("content", "")  # type: ignore
+                if content:
+                    context["meta_description"] = content
+            except (AttributeError, TypeError):
+                pass
         
         return html, context
         

@@ -331,8 +331,9 @@ async def ingest_ai_answers(body: IngestAIRequest):
             db.flush()
             
             # Analyze the answer
+            answer_text_str = perplexity_response["answer"]
             analysis_result = ai_analyzer.analyze_answer(
-                answer_text=answer.answer_text,
+                answer_text=answer_text_str,
                 client_brand=body.client_brand,
                 competitor_hints=body.competitor_hints
             )
@@ -529,7 +530,8 @@ async def generate_prompts(body: GeneratePromptsRequest):
     if not api_key:
         raise HTTPException(status_code=500, detail="OPENAI_API_KEY not configured")
     
-    if not (10 <= body.prompt_count <= 25):
+    prompt_count = body.prompt_count or 15
+    if not (10 <= prompt_count <= 25):
         raise HTTPException(
             status_code=400,
             detail="prompt_count must be between 10 and 25"
@@ -548,7 +550,7 @@ async def generate_prompts(body: GeneratePromptsRequest):
         keyword=body.keyword,
         industry=body.industry,
         api_key=api_key,
-        prompt_count=body.prompt_count
+        prompt_count=prompt_count
     )
     
     if "error" in result:
