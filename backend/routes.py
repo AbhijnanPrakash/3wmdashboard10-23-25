@@ -54,6 +54,13 @@ class BrandAnalysisRequest(BaseModel):
     industry: str
 
 
+class GenerateReportRequest(BaseModel):
+    brand_name: str
+    website: str
+    keyword: str
+    industry: str
+
+
 @router.post("/analyze/{answer_id}")
 async def analyze_answer_endpoint(answer_id: int, client_brand: str = ""):
     """Analyze a specific answer for sentiment and entity extraction"""
@@ -738,4 +745,145 @@ Return JSON with the following structure:
         raise HTTPException(
             status_code=500,
             detail=f"ChatGPT analysis error: {str(e)}"
+        )
+
+
+@router.post("/generate-report")
+async def generate_visibility_report(body: GenerateReportRequest):
+    """
+    AI Visibility Report Generator - Comprehensive narrative synthesis.
+    
+    Collects all GAAR metrics (visibility score, brand intelligence, sentiment)
+    and generates an executive-level narrative report with:
+    1. Visibility Insights
+    2. Sentiment & Perception Analysis  
+    3. Competitor Intelligence
+    4. Recommendations & Action Map
+    5. GAAR Summary Block
+    
+    Uses GPT-4o-mini to synthesize data into readable narrative format.
+    """
+    import os
+    from openai import AsyncOpenAI
+    import json
+    
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=500, detail="OpenAI API key not configured")
+    
+    # Gather all available data
+    analysis_data = {
+        "brand_name": body.brand_name,
+        "website": body.website,
+        "keyword": body.keyword,
+        "industry": body.industry,
+        "metrics": {}
+    }
+    
+    # Try to get GAAR score
+    try:
+        with get_db() as db:
+            gaar_result = gaar_scorer.calculate_gaar_score(
+                db=db,
+                brand=body.brand_name,
+                window_days=7
+            )
+            if "error" not in gaar_result:
+                analysis_data["metrics"]["gaar_score"] = gaar_result
+    except Exception as e:
+        analysis_data["metrics"]["gaar_score"] = {"error": str(e)}
+    
+    # Try to get brand intelligence
+    try:
+        pages = await prompt_generator.crawl_website(body.website, max_pages=5)
+        if pages:
+            website_text = prompt_generator.merge_brand_context(pages)
+            
+            client = AsyncOpenAI(api_key=api_key)
+            brand_analysis = await client.chat.completions.create(
+                model="gpt-4o-mini",
+                response_format={"type": "json_object"},
+                messages=[
+                    {"role": "system", "content": "You are GAAR™, an AI visibility analyst."},
+                    {"role": "user", "content": f"""Analyze: {body.brand_name}
+Website Text: {website_text[:3000]}
+
+Return JSON with: brand_summary, sentiment_score, clarity_score, trust_score, ai_visibility_score, tone, keywords_detected"""}
+                ],
+                temperature=0.3,
+                max_tokens=800
+            )
+            brand_intel = json.loads(brand_analysis.choices[0].message.content or "{}")
+            analysis_data["metrics"]["brand_intelligence"] = brand_intel
+    except Exception as e:
+        analysis_data["metrics"]["brand_intelligence"] = {"error": str(e)}
+    
+    # Generate comprehensive narrative report
+    try:
+        client = AsyncOpenAI(api_key=api_key)
+        
+        report_prompt = f"""Using this data, generate a detailed executive-level AI Visibility Report in the following format:
+
+1. 📊 Visibility Insights
+   Quantify brand visibility across AI engines and identify gaps.
+   
+2. 💬 Sentiment & Perception
+   Analyze how the brand is represented across engines.
+   Include breakdown by engine if data available.
+   
+3. 🏁 Competitor Intelligence
+   Benchmark against competitors (auto-detect or infer from industry).
+   Include comparative metrics table.
+   
+4. 🚀 Recommendations & Action Map
+   Convert insights into 5-7 actionable next steps.
+   
+5. ━━━━━━━━━━━━━━━━━━
+   GAAR™ Summary
+   Visibility Score: X/100  
+   Sentiment Score: X/100  
+   AI Mentions: X  
+   Status: [Status Description]  
+   ━━━━━━━━━━━━━━━━━━
+
+Brand: {body.brand_name}
+Industry: {body.industry}
+Keyword: {body.keyword}
+
+Data:
+{json.dumps(analysis_data["metrics"], indent=2)}
+
+Write in a professional, executive summary style. Be specific and data-driven. If data is missing, acknowledge gaps and provide strategic guidance anyway."""
+
+        response = await client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You are GAAR™, an AI visibility analyst that writes executive-level narrative reports. Your reports are data-driven, actionable, and strategic."
+                },
+                {
+                    "role": "user",
+                    "content": report_prompt
+                }
+            ],
+            temperature=0.3,
+            max_tokens=2000
+        )
+        
+        report_text = response.choices[0].message.content or ""
+        
+        return {
+            "brand_name": body.brand_name,
+            "report": report_text,
+            "data_sources": {
+                "gaar_score_available": "error" not in analysis_data["metrics"].get("gaar_score", {}),
+                "brand_intelligence_available": "error" not in analysis_data["metrics"].get("brand_intelligence", {})
+            }
+        }
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Report generation error: {str(e)}"
         )

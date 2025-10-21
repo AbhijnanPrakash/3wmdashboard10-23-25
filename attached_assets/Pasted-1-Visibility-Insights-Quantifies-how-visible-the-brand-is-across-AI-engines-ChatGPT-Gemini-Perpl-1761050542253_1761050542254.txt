@@ -1,0 +1,104 @@
+1. Visibility Insights
+Quantifies how visible the brand is across AI engines (ChatGPT, Gemini, Perplexity, Claude) and where gaps exist.
+Example Output:
+📊 Visibility Insights
+Your brand, 3 Wired Minds, currently holds a moderate AI visibility score of 68/100.
+Mentions appeared consistently across ChatGPT and Perplexity, but Google AI and Claude provided limited recognition.
+While your presence in AI-generated answers is improving, engines tend to reference broader “AI strategy” or “SEO alternatives” topics without directly naming your brand.
+
+🚧 Visibility Gaps
+- Missing from Google AI Overview answers for queries around “AI-driven visibility” and “search optimization.”
+- Limited contextual citations in ChatGPT’s long-form explanations.
+- Low discoverability when searched without the exact brand name (“AI search firm in Philadelphia” returns no reference).
+💬 2. Sentiment & Perception Analysis
+Captures how positively or negatively your brand is being represented across engines and social signals.
+Example Output:
+💬 Sentiment & Perception
+Overall sentiment is highly positive (82%), driven by consistent tone and clarity in your brand narrative.
+ChatGPT and Perplexity describe 3 Wired Minds as a forward-looking AI visibility company with technical credibility.
+However, Gemini’s results display neutral sentiment — suggesting incomplete understanding of your differentiation from SEO agencies.
+
+🧭 Breakdown
+- ChatGPT: +0.84 (Positive)
+- Perplexity: +0.78 (Balanced Positive)
+- Gemini: +0.54 (Neutral)
+- Claude: +0.61 (Cautious Positive)
+
+⚠️ Perception Gaps
+- AI engines still associate “3 Wired Minds” with marketing or SEO firms instead of generative optimization.
+- Limited recognition of proprietary frameworks like GAAR™ or GEO.
+🧩 3. Competitor Intelligence
+Benchmarks the brand against visible competitors in the same domain (auto-detected or user-specified).
+Example Output:
+🏁 Competitor Intelligence
+Competitors analyzed: LLM Pulse, Omnia, and MarketMuse AI.
+
+- **LLM Pulse** shows strong technical coverage (85 visibility) with frequent mentions in Perplexity’s summaries on AI monitoring tools.
+- **Omnia** achieves higher discoverability (78 visibility) due to consistent usage of structured keywords (“AI search performance,” “brand visibility analytics”).
+- **3 Wired Minds** leads in conceptual innovation (GEO methodology) but lags in reference mentions and engine citations.
+
+📈 Comparative Metrics
+| Brand           | Visibility | Sentiment | AI Mentions |
+|-----------------|-------------|------------|--------------|
+| LLM Pulse       | 85/100      | 0.79       | 24           |
+| Omnia           | 78/100      | 0.82       | 18           |
+| 3 Wired Minds   | 68/100      | 0.81       | 14           |
+
+🧩 Interpretation
+Competitors perform better in structured discoverability — largely due to schema-marked content, consistent brand tagging, and topic density.
+3WM’s advantage lies in niche authority and human tone but lacks machine-readable reinforcement.
+🚀 4. Recommendations & Action Map
+Converts the insights into actionable next steps.
+Example Output:
+🚀 Recommendations & Action Map
+1. **Reinforce Brand Canonicalization**  
+   Make sure “3 Wired Minds” appears as a consistent entity across social, listings, and structured metadata.
+
+2. **Expand Generative Search Footprint**  
+   Publish explainer content targeting how GEO differs from SEO — AI models need contrast data to classify your value.
+
+3. **Increase Engine Citations**  
+   Encourage third-party mentions (case studies, client sites, Medium posts) linking your name with AI visibility topics.
+
+4. **Optimize AI-readable Language**  
+   Integrate factual, structured statements (e.g., “3 Wired Minds is an AI Visibility and GEO firm based in Philadelphia.”)
+
+5. **Monitor Evolving Queries**  
+   Add topic tracking for “AI visibility,” “Generative optimization,” and “search transformation 2025” to GAAR’s discovery engine.
+📊 (Optional) GAAR Summary Block
+At the end, show one-line metrics to anchor the text:
+━━━━━━━━━━━━━━━━━━━
+GAAR™ Summary
+Visibility Score: 68/100  
+Sentiment Score: 82/100 (Positive)  
+AI Mentions: 14  
+Competitor Average: 77/100  
+Status: Improving Visibility / Moderate Awareness  
+━━━━━━━━━━━━━━━━━━━
+💡 Why This Format Works
+Element	Purpose
+Visibility Insights	Quantifies presence and highlights blind spots
+Sentiment & Perception	Explains how the AI perceives the brand
+Competitor Intelligence	Contextualizes performance
+Recommendations	Converts insight → strategy
+This structure matches how executive dashboards and AI reputation audits are written internally at analytics platforms like Brandwatch, LlamaIndex, and Similarweb.
+✅ Implementation Plan (Short-Term)
+In your code:
+After GAAR collects sentiment, mentions, visibility scores →
+Pass all metrics into a final GPT summarization call:
+summary = client.chat.completions.create(
+  model="gpt-4o-mini",
+  messages=[
+    {"role": "system", "content": "You are GAAR™, an AI visibility analyst that writes executive-level narrative reports."},
+    {"role": "user", "content": f"""
+Using this data, generate a detailed textual analysis in the format:
+1. Visibility Insights
+2. Sentiment & Perception
+3. Competitor Intelligence
+4. Recommendations & Action Map
+5. GAAR Summary (numerical recap)
+
+Data:
+{json.dumps(analysis_results, indent=2)}
+"""}],
+  temperature=0.3

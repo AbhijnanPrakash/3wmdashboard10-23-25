@@ -1365,6 +1365,25 @@ INDEX_HTML = """
           </div>
         </div>
 
+        <!-- NEW: AI Visibility Report -->
+        <div class="card" style="margin-top: 32px;" id="visibility-report-card">
+          <h3>📊 AI Visibility Report</h3>
+          <p style="color: var(--text-muted); margin-bottom: 24px;">
+            Executive-level narrative analysis synthesizing all GAAR metrics into actionable insights
+          </p>
+          <div id="visibility-report-loading" style="text-align: center; padding: 32px; color: var(--text-muted);">
+            Generating comprehensive visibility report...
+          </div>
+          <div id="visibility-report-content" style="display: none;">
+            <div style="padding: 24px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); line-height: 1.8; color: var(--text); white-space: pre-wrap;" id="visibility-report-text">
+              <!-- Report text will be inserted here -->
+            </div>
+          </div>
+          <div id="visibility-report-error" style="display: none; color: var(--error); padding: 16px; text-align: center;">
+            Unable to generate report. Please try again.
+          </div>
+        </div>
+
         <!-- NEW: GAAR Score Engine Card -->
         <div class="card" style="margin-top: 32px;" id="gaar-score-card">
           <h3>🎯 GAAR™ Intelligence Score</h3>
@@ -1593,6 +1612,51 @@ INDEX_HTML = """
           }
         }
 
+        // AI Visibility Report Integration
+        async function loadVisibilityReport() {
+          const website = "{{ form_data.url if form_data else '' }}";
+          const brandName = "{{ results.entity_card.brand_name if results and results.get('entity_card') else (form_data.brand_name if form_data else '') }}";
+          const keyword = "{{ form_data.keyword if form_data else '' }}";
+          const industry = "{{ form_data.industry if form_data else '' }}";
+
+          if (!website || !brandName) {
+            document.getElementById('visibility-report-loading').style.display = 'none';
+            document.getElementById('visibility-report-error').style.display = 'block';
+            document.getElementById('visibility-report-error').textContent = 'Missing audit data for report generation';
+            return;
+          }
+
+          try {
+            const response = await fetch('/api/generate-report', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                brand_name: brandName,
+                website: website,
+                keyword: keyword || 'business',
+                industry: industry || 'general'
+              })
+            });
+
+            const data = await response.json();
+
+            if (response.status !== 200 || data.detail) {
+              throw new Error(data.detail || 'Failed to generate report');
+            }
+
+            // Display report
+            document.getElementById('visibility-report-text').textContent = data.report;
+
+            document.getElementById('visibility-report-loading').style.display = 'none';
+            document.getElementById('visibility-report-content').style.display = 'block';
+          } catch (error) {
+            console.error('Visibility Report error:', error);
+            document.getElementById('visibility-report-loading').style.display = 'none';
+            document.getElementById('visibility-report-error').style.display = 'block';
+            document.getElementById('visibility-report-error').textContent = error.message || 'Unable to generate report';
+          }
+        }
+
         // Prompt Generator Integration
         async function generatePrompts() {
           const website = document.getElementById('prompt-website').value.trim();
@@ -1664,14 +1728,16 @@ INDEX_HTML = """
           }
         }
 
-        // Auto-load GAAR score when page loads
+        // Auto-load features when page loads
         if (document.readyState === 'loading') {
           document.addEventListener('DOMContentLoaded', () => {
             loadBrandIntelligence();
+            loadVisibilityReport();
             loadGAARScore();
           });
         } else {
           loadBrandIntelligence();
+          loadVisibilityReport();
           loadGAARScore();
         }
         </script>
