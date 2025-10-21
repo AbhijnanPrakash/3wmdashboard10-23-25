@@ -819,28 +819,37 @@ async def generate_visibility_report(body: GenerateReportRequest):
     except Exception as e:
         analysis_data["metrics"]["gaar_score"] = {"error": str(e)}
     
-    # Try to get brand intelligence
+    # Try to get brand intelligence (with timeout)
     try:
-        pages = await prompt_generator.crawl_website(body.website, max_pages=5)
+        import asyncio
+        pages = await asyncio.wait_for(
+            prompt_generator.crawl_website(body.website, max_pages=3),
+            timeout=15.0  # 15 second timeout for crawl
+        )
         if pages:
             website_text = prompt_generator.merge_brand_context(pages)
             
             client = AsyncOpenAI(api_key=api_key)
-            brand_analysis = await client.chat.completions.create(
-                model="gpt-4o-mini",
-                response_format={"type": "json_object"},
-                messages=[
-                    {"role": "system", "content": "You are GAAR™, an AI visibility analyst."},
-                    {"role": "user", "content": f"""Analyze: {body.brand_name}
+            brand_analysis = await asyncio.wait_for(
+                client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    response_format={"type": "json_object"},
+                    messages=[
+                        {"role": "system", "content": "You are GAAR™, an AI visibility analyst."},
+                        {"role": "user", "content": f"""Analyze: {body.brand_name}
 Website Text: {website_text[:3000]}
 
 Return JSON with: brand_summary, sentiment_score, clarity_score, trust_score, ai_visibility_score, tone, keywords_detected"""}
-                ],
-                temperature=0.3,
-                max_tokens=800
+                    ],
+                    temperature=0.3,
+                    max_tokens=800
+                ),
+                timeout=20.0  # 20 second timeout for GPT
             )
             brand_intel = json.loads(brand_analysis.choices[0].message.content or "{}")
             analysis_data["metrics"]["brand_intelligence"] = brand_intel
+    except asyncio.TimeoutError:
+        analysis_data["metrics"]["brand_intelligence"] = {"error": "Website crawl or analysis timed out"}
     except Exception as e:
         analysis_data["metrics"]["brand_intelligence"] = {"error": str(e)}
     
@@ -948,20 +957,24 @@ IMPORTANT:
 - Write in professional executive tone but be direct and actionable
 """
 
-        response = await client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[
-                {
-                    "role": "system",
-                    "content": "You are GAAR™ AI Visibility Analyst. You write detailed, data-rich executive reports with proper formatting, tables, emojis, and specific metrics. Always follow the exact format structure provided."
-                },
-                {
-                    "role": "user",
-                    "content": report_prompt
-                }
-            ],
-            temperature=0.2,
-            max_tokens=3000
+        import asyncio
+        response = await asyncio.wait_for(
+            client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "You are GAAR™ AI Visibility Analyst. You write detailed, data-rich executive reports with proper formatting, tables, emojis, and specific metrics. Always follow the exact format structure provided."
+                    },
+                    {
+                        "role": "user",
+                        "content": report_prompt
+                    }
+                ],
+                temperature=0.2,
+                max_tokens=3000
+            ),
+            timeout=25.0  # 25 second timeout for report generation
         )
         
         report_text = response.choices[0].message.content or ""
