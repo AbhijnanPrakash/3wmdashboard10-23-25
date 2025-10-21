@@ -771,16 +771,18 @@ async def generate_visibility_report(body: GenerateReportRequest):
     if not api_key:
         raise HTTPException(status_code=500, detail="OpenAI API key not configured")
     
-    # Gather all available data
+    # Gather all available data with detailed per-engine metrics
     analysis_data = {
         "brand_name": body.brand_name,
         "website": body.website,
         "keyword": body.keyword,
         "industry": body.industry,
-        "metrics": {}
+        "metrics": {},
+        "engine_details": [],
+        "competitors": []
     }
     
-    # Try to get GAAR score
+    # Try to get GAAR score with per-engine breakdown
     try:
         with get_db() as db:
             gaar_result = gaar_scorer.calculate_gaar_score(
@@ -790,6 +792,30 @@ async def generate_visibility_report(body: GenerateReportRequest):
             )
             if "error" not in gaar_result:
                 analysis_data["metrics"]["gaar_score"] = gaar_result
+                
+                # Extract per-engine scores for detailed reporting
+                if "per_engine" in gaar_result:
+                    for engine_name, engine_data in gaar_result["per_engine"].items():
+                        analysis_data["engine_details"].append({
+                            "engine": engine_name,
+                            "visibility": engine_data.get("V_e", 0),
+                            "sentiment": engine_data.get("S_e", 0),
+                            "mentions": engine_data.get("mention_count", 0),
+                            "score": engine_data.get("E_Score", 0)
+                        })
+                
+                # Identify competitors from database
+                from backend.models import Brand, Answer, Mention
+                competitors = db.query(Brand).filter(Brand.name != body.brand_name).limit(5).all()
+                for comp in competitors:
+                    comp_score = gaar_scorer.calculate_gaar_score(db, comp.name, 7)
+                    if "error" not in comp_score:
+                        analysis_data["competitors"].append({
+                            "name": comp.name,
+                            "visibility": comp_score.get("gaar_score", 0),
+                            "sentiment": comp_score.get("breakdown", {}).get("social_perception", 0.5),
+                            "mentions": sum(e.get("mention_count", 0) for e in comp_score.get("per_engine", {}).values())
+                        })
     except Exception as e:
         analysis_data["metrics"]["gaar_score"] = {"error": str(e)}
     
@@ -818,57 +844,124 @@ Return JSON with: brand_summary, sentiment_score, clarity_score, trust_score, ai
     except Exception as e:
         analysis_data["metrics"]["brand_intelligence"] = {"error": str(e)}
     
-    # Generate comprehensive narrative report
+    # Generate comprehensive narrative report with detailed structure
     try:
         client = AsyncOpenAI(api_key=api_key)
         
-        report_prompt = f"""Using this data, generate a detailed executive-level AI Visibility Report in the following format:
+        # Format engine details for prompt
+        engine_breakdown = "\n".join([
+            f"- {e['engine']}: Visibility {e['visibility']:.0f}/100, Sentiment {e['sentiment']:.2f}, Mentions {e['mentions']}"
+            for e in analysis_data["engine_details"]
+        ]) if analysis_data["engine_details"] else "No engine data available"
+        
+        # Format competitor data for prompt
+        competitor_table = ""
+        if analysis_data["competitors"]:
+            competitor_table = "| Brand | Visibility | Sentiment | AI Mentions |\n|-------|------------|-----------|-------------|\n"
+            for comp in analysis_data["competitors"][:3]:
+                competitor_table += f"| {comp['name']} | {comp['visibility']:.0f}/100 | {comp['sentiment']:.2f} | {comp['mentions']} |\n"
+        
+        report_prompt = f"""Generate a DETAILED executive AI Visibility Report with rich formatting, emojis, tables, and specific data points.
 
-1. 📊 Visibility Insights
-   Quantify brand visibility across AI engines and identify gaps.
-   
-2. 💬 Sentiment & Perception
-   Analyze how the brand is represented across engines.
-   Include breakdown by engine if data available.
-   
-3. 🏁 Competitor Intelligence
-   Benchmark against competitors (auto-detect or infer from industry).
-   Include comparative metrics table.
-   
-4. 🚀 Recommendations & Action Map
-   Convert insights into 5-7 actionable next steps.
-   
-5. ━━━━━━━━━━━━━━━━━━
-   GAAR™ Summary
-   Visibility Score: X/100  
-   Sentiment Score: X/100  
-   AI Mentions: X  
-   Status: [Status Description]  
-   ━━━━━━━━━━━━━━━━━━
+BRAND: {body.brand_name}
+INDUSTRY: {body.industry}
+KEYWORD: {body.keyword}
+WEBSITE: {body.website}
 
-Brand: {body.brand_name}
-Industry: {body.industry}
-Keyword: {body.keyword}
+ENGINE BREAKDOWN:
+{engine_breakdown}
 
-Data:
+COMPETITOR DATA:
+{competitor_table if competitor_table else "Limited competitor data"}
+
+GAAR METRICS:
 {json.dumps(analysis_data["metrics"], indent=2)}
 
-Write in a professional, executive summary style. Be specific and data-driven. If data is missing, acknowledge gaps and provide strategic guidance anyway."""
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REQUIRED FORMAT (use emojis, bullet points, tables):
+
+📊 Visibility Insights
+Write 2-3 paragraphs explaining:
+- Current visibility score and what it means
+- Which engines show the brand, which don't
+- Specific examples of where brand appears/doesn't appear
+
+🚧 Visibility Gaps
+List 3-5 specific gaps:
+- Missing from [Engine] for [specific query type]
+- Limited citations in [context]
+- Low discoverability for [scenario]
+
+💬 Sentiment & Perception
+Write 2 paragraphs on brand tone and perception, then:
+
+🧭 Breakdown
+List per-engine sentiment with scores:
+- ChatGPT: +X.XX (Label)
+- Perplexity: +X.XX (Label)
+- Gemini: +X.XX (Label)  
+- Claude: +X.XX (Label)
+
+⚠️ Perception Gaps
+List 2-3 perception issues found
+
+🏁 Competitor Intelligence
+Write 1-2 paragraphs comparing to competitors
+
+📈 Comparative Metrics
+Create this exact table format:
+| Brand           | Visibility | Sentiment | AI Mentions |
+|-----------------|------------|-----------|-------------|
+| [Competitor 1]  | XX/100     | 0.XX      | XX          |
+| [Competitor 2]  | XX/100     | 0.XX      | XX          |
+| {body.brand_name} | XX/100     | 0.XX      | XX          |
+
+🧩 Interpretation
+1 paragraph on competitive positioning
+
+🚀 Recommendations & Action Map
+List 5-7 numbered, detailed action items:
+1. **[Title]**  
+   [2-sentence explanation of what to do and why]
+
+2. **[Title]**  
+   [2-sentence explanation]
+
+(continue through 5-7 items)
+
+━━━━━━━━━━━━━━━━━━━
+GAAR™ Summary
+Visibility Score: XX/100  
+Sentiment Score: XX/100 (Label)  
+AI Mentions: XX  
+Competitor Average: XX/100  
+Status: [1-2 word status]  
+━━━━━━━━━━━━━━━━━━━
+
+IMPORTANT:
+- Use REAL numbers from the data provided
+- Be specific with engine names (ChatGPT, Perplexity, Gemini, Claude, Google AI)
+- Include the exact table format with | separators
+- Use bullet points with - for lists
+- Include all emojis as shown
+- If data is missing for a metric, estimate intelligently based on context or note "Limited data"
+- Write in professional executive tone but be direct and actionable
+"""
 
         response = await client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[
                 {
                     "role": "system",
-                    "content": "You are GAAR™, an AI visibility analyst that writes executive-level narrative reports. Your reports are data-driven, actionable, and strategic."
+                    "content": "You are GAAR™ AI Visibility Analyst. You write detailed, data-rich executive reports with proper formatting, tables, emojis, and specific metrics. Always follow the exact format structure provided."
                 },
                 {
                     "role": "user",
                     "content": report_prompt
                 }
             ],
-            temperature=0.3,
-            max_tokens=2000
+            temperature=0.2,
+            max_tokens=3000
         )
         
         report_text = response.choices[0].message.content or ""

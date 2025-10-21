@@ -1375,7 +1375,7 @@ INDEX_HTML = """
             Generating comprehensive visibility report...
           </div>
           <div id="visibility-report-content" style="display: none;">
-            <div style="padding: 24px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); line-height: 1.8; color: var(--text); white-space: pre-wrap;" id="visibility-report-text">
+            <div style="padding: 24px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); line-height: 1.8; color: var(--text); white-space: pre-wrap; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;" id="visibility-report-text">
               <!-- Report text will be inserted here -->
             </div>
           </div>
