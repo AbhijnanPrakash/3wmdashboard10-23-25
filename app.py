@@ -1615,12 +1615,15 @@ INDEX_HTML = """
         // AI Visibility Report Integration
         async function loadVisibilityReport() {
           console.log('[GAAR] Starting AI Visibility Report generation...');
+          console.log('[GAAR] Checking if report card exists:', document.getElementById('visibility-report-card') !== null);
+          
           const website = "{{ form_data.url if form_data else '' }}";
-          const brandName = "{{ results.entity_card.brand_name if results and results.get('entity_card') else (form_data.brand_name if form_data else '') }}";
+          const brandName = "{{ form_data.brand_name if form_data else '' }}";
           const keyword = "{{ form_data.keyword if form_data else '' }}";
           const industry = "{{ form_data.industry if form_data else '' }}";
 
           console.log('[GAAR] Report data:', { website, brandName, keyword, industry });
+          console.log('[GAAR] Website empty?', !website, 'BrandName empty?', !brandName);
 
           if (!website || !brandName) {
             console.error('[GAAR] Missing required data for report');
