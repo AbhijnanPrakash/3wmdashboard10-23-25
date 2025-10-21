@@ -1296,6 +1296,25 @@ INDEX_HTML = """
         {% endif %}
         {% endif %}
 
+        <!-- NEW: AI Visibility Report -->
+        <div class="card" style="margin-top: 32px;" id="visibility-report-card">
+          <h3>📊 AI Visibility Report</h3>
+          <p style="color: var(--text-muted); margin-bottom: 24px;">
+            Executive-level narrative analysis synthesizing all GAAR metrics into actionable insights
+          </p>
+          <div id="visibility-report-loading" style="text-align: center; padding: 32px; color: var(--text-muted);">
+            Generating comprehensive visibility report...
+          </div>
+          <div id="visibility-report-content" style="display: none;">
+            <div style="padding: 24px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); line-height: 1.8; color: var(--text); white-space: pre-wrap; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;" id="visibility-report-text">
+              <!-- Report text will be inserted here -->
+            </div>
+          </div>
+          <div id="visibility-report-error" style="display: none; color: var(--error); padding: 16px; text-align: center;">
+            Unable to generate report. Please try again.
+          </div>
+        </div>
+
         <!-- NEW: Brand Intelligence Analyzer -->
         <div class="card" style="margin-top: 32px;" id="brand-intelligence-card">
           <h3>🧠 Brand Intelligence Analyzer</h3>
@@ -1362,25 +1381,6 @@ INDEX_HTML = """
           </div>
           <div id="brand-intelligence-error" style="display: none; color: var(--error); padding: 16px; text-align: center;">
             Unable to analyze brand. Please check the website URL.
-          </div>
-        </div>
-
-        <!-- NEW: AI Visibility Report -->
-        <div class="card" style="margin-top: 32px;" id="visibility-report-card">
-          <h3>📊 AI Visibility Report</h3>
-          <p style="color: var(--text-muted); margin-bottom: 24px;">
-            Executive-level narrative analysis synthesizing all GAAR metrics into actionable insights
-          </p>
-          <div id="visibility-report-loading" style="text-align: center; padding: 32px; color: var(--text-muted);">
-            Generating comprehensive visibility report...
-          </div>
-          <div id="visibility-report-content" style="display: none;">
-            <div style="padding: 24px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); line-height: 1.8; color: var(--text); white-space: pre-wrap; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;" id="visibility-report-text">
-              <!-- Report text will be inserted here -->
-            </div>
-          </div>
-          <div id="visibility-report-error" style="display: none; color: var(--error); padding: 16px; text-align: center;">
-            Unable to generate report. Please try again.
           </div>
         </div>
 
@@ -1614,12 +1614,16 @@ INDEX_HTML = """
 
         // AI Visibility Report Integration
         async function loadVisibilityReport() {
+          console.log('[GAAR] Starting AI Visibility Report generation...');
           const website = "{{ form_data.url if form_data else '' }}";
           const brandName = "{{ results.entity_card.brand_name if results and results.get('entity_card') else (form_data.brand_name if form_data else '') }}";
           const keyword = "{{ form_data.keyword if form_data else '' }}";
           const industry = "{{ form_data.industry if form_data else '' }}";
 
+          console.log('[GAAR] Report data:', { website, brandName, keyword, industry });
+
           if (!website || !brandName) {
+            console.error('[GAAR] Missing required data for report');
             document.getElementById('visibility-report-loading').style.display = 'none';
             document.getElementById('visibility-report-error').style.display = 'block';
             document.getElementById('visibility-report-error').textContent = 'Missing audit data for report generation';
@@ -1627,6 +1631,7 @@ INDEX_HTML = """
           }
 
           try {
+            console.log('[GAAR] Calling /api/generate-report endpoint...');
             const response = await fetch('/api/generate-report', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -1638,7 +1643,9 @@ INDEX_HTML = """
               })
             });
 
+            console.log('[GAAR] Report response status:', response.status);
             const data = await response.json();
+            console.log('[GAAR] Report data received, length:', data.report?.length || 0);
 
             if (response.status !== 200 || data.detail) {
               throw new Error(data.detail || 'Failed to generate report');
@@ -1649,8 +1656,9 @@ INDEX_HTML = """
 
             document.getElementById('visibility-report-loading').style.display = 'none';
             document.getElementById('visibility-report-content').style.display = 'block';
+            console.log('[GAAR] Report displayed successfully');
           } catch (error) {
-            console.error('Visibility Report error:', error);
+            console.error('[GAAR] Visibility Report error:', error);
             document.getElementById('visibility-report-loading').style.display = 'none';
             document.getElementById('visibility-report-error').style.display = 'block';
             document.getElementById('visibility-report-error').textContent = error.message || 'Unable to generate report';

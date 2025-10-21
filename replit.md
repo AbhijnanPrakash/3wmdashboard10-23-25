@@ -181,15 +181,25 @@ Preferred communication style: Simple, everyday language.
 
 ### AI Visibility Report (Oct 21, 2025) - **NEW**
 - ✅ **Executive Summary**: Comprehensive narrative report synthesizing all GAAR metrics
-- ✅ **5 Sections**: Visibility Insights, Sentiment Analysis, Competitor Intelligence, Recommendations, GAAR Summary
+- ✅ **Detailed Format**: 10+ sections with emojis, tables, per-engine breakdowns, visibility gaps
+- ✅ **Sections Include**: 
+  - 📊 Visibility Insights + 🚧 Visibility Gaps
+  - 💬 Sentiment & Perception + 🧭 Per-Engine Breakdown + ⚠️ Perception Gaps
+  - 🏁 Competitor Intelligence + 📈 Comparative Metrics Table + 🧩 Interpretation
+  - 🚀 Recommendations & Action Map (5-7 detailed items)
+  - GAAR™ Summary Block
 - ✅ **GPT-4o-mini Generation**: Creates professional narrative from structured GAAR data
-- ✅ **Data Synthesis**: Combines GAAR scores, brand intelligence, and competitor data
+- ✅ **Data Synthesis**: Combines GAAR per-engine scores, brand intelligence, competitor metrics
+- ✅ **Competitor Detection**: Automatically pulls top 5 competing brands from database for comparison
+- ✅ **Per-Engine Metrics**: Extracts visibility, sentiment, mentions for each AI engine
 - ✅ **API Endpoint**: POST /api/generate-report with brand, website, keyword, industry
+- ✅ **Positioned First**: Report appears at top of audit results before other sections
 - ✅ **Auto-Loading**: Fetches and displays automatically after audit completes
-- ✅ **Clean Format**: Pre-wrap text display with clean, readable styling
-- ✅ **Error Handling**: Graceful degradation when GAAR data or website crawl fails
+- ✅ **Clean Format**: Pre-wrap text display preserves tables, bullets, emojis
+- ✅ **Error Handling**: Graceful degradation with timeouts (15s crawl, 20s analysis, 25s report)
+- ✅ **Console Logging**: Debug logs for tracking report generation flow
 - ✅ **Architect Approved**: Production-ready with comprehensive error handling
-- ✅ **Cost-Effective**: Uses gpt-4o-mini with 4000-char content limit
+- ✅ **Cost-Effective**: Uses gpt-4o-mini with 3000 max_tokens
 
 ### Integrated Audit Workflow (Oct 17-21, 2025)
 - ✅ **GAAR Score**: Automatically loads in audit results page
