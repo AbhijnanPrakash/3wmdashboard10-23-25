@@ -117,7 +117,8 @@ Preferred communication style: Simple, everyday language.
 - `/api/perception` - Aggregate social sentiment analysis for brands
 - `/api/generate-prompts` - Dynamic Prompt Generator (crawls website → BIP → smart prompts)
 - `/api/gaar_score` - GAAR Score Engine (0-100 brand visibility score with weighted formula)
-- `/api/analyze/brand` - **NEW**: Brand Intelligence Analyzer (ChatGPT-powered scoring)
+- `/api/analyze/brand` - Brand Intelligence Analyzer (ChatGPT-powered scoring)
+- `/api/generate-report` - **NEW**: AI Visibility Report (executive narrative synthesis)
 
 ### Frontend Components (React + Vite + Tailwind)
 - **SentimentCard** - Displays sentiment trends and WoW changes
@@ -166,7 +167,7 @@ Preferred communication style: Simple, everyday language.
 - ✅ **Architect Approved**: Formula correctly implemented, ready for production use
 - 📝 **Future Enhancement**: Citations not yet stored in schema (C_e and K use neutral defaults until citation capture added)
 
-### Brand Intelligence Analyzer (Oct 20, 2025) - **NEW**
+### Brand Intelligence Analyzer (Oct 20, 2025)
 - ✅ **ChatGPT-Powered Analysis**: Uses gpt-4o-mini to analyze brand presentation and messaging
 - ✅ **4 Key Scores**: Sentiment (-1 to 1), Clarity (0-1), Trust (0-1), AI Visibility (0-1)
 - ✅ **Detailed Reasoning**: Each score includes explanation from ChatGPT analysis
@@ -178,15 +179,28 @@ Preferred communication style: Simple, everyday language.
 - ✅ **API Endpoint**: POST /api/analyze/brand with full error handling
 - ✅ **Cost-Effective**: Uses gpt-4o-mini with 4000-char content limit
 
-### Integrated Audit Workflow (Oct 17, 2025)
+### AI Visibility Report (Oct 21, 2025) - **NEW**
+- ✅ **Executive Summary**: Comprehensive narrative report synthesizing all GAAR metrics
+- ✅ **5 Sections**: Visibility Insights, Sentiment Analysis, Competitor Intelligence, Recommendations, GAAR Summary
+- ✅ **GPT-4o-mini Generation**: Creates professional narrative from structured GAAR data
+- ✅ **Data Synthesis**: Combines GAAR scores, brand intelligence, and competitor data
+- ✅ **API Endpoint**: POST /api/generate-report with brand, website, keyword, industry
+- ✅ **Auto-Loading**: Fetches and displays automatically after audit completes
+- ✅ **Clean Format**: Pre-wrap text display with clean, readable styling
+- ✅ **Error Handling**: Graceful degradation when GAAR data or website crawl fails
+- ✅ **Architect Approved**: Production-ready with comprehensive error handling
+- ✅ **Cost-Effective**: Uses gpt-4o-mini with 4000-char content limit
+
+### Integrated Audit Workflow (Oct 17-21, 2025)
 - ✅ **GAAR Score**: Automatically loads in audit results page
 - ✅ **Brand Intelligence**: Automatically loads ChatGPT scores after audit
+- ✅ **AI Visibility Report**: Automatically loads executive narrative synthesis after audit
 - ✅ **Prompt Generator**: Manual button with form pre-filled from audit data
 - ✅ **Seamless UX**: All features integrated into existing /combined-analysis results page
 - ✅ **Form Data Passing**: Template context includes form_data dict for JavaScript access
-- ✅ **Auto-Loading**: GAAR Score and Brand Intelligence fetch on page load
+- ✅ **Auto-Loading**: GAAR Score, Brand Intelligence, and Visibility Report fetch on page load
 - ✅ **Pre-Fill Logic**: Prompt Generator form defaults to audit URL and brand info
-- ✅ **Cost Control**: Brand Intelligence and GAAR auto-load, prompts require user action
+- ✅ **Cost Control**: Brand Intelligence, GAAR, and Report auto-load, prompts require user action
 - ✅ **Clean Design**: Dark boxes with colored headers, professional aesthetic
 - ✅ **Production Ready**: Server running without errors, all features tested
 
