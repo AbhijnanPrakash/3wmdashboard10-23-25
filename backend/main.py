@@ -2981,6 +2981,11 @@ async def combined_analysis(
     
     return templates.TemplateResponse("index.html", {"request": request, "results": combined_results})
 
+@app.get("/health")
+async def health_check():
+    """Health check endpoint for deployment monitoring"""
+    return JSONResponse({"status": "healthy", "service": "GAAR Dashboard"})
+
 @app.get("/intelligence")
 async def intelligence_dashboard(request: Request):
     """Intelligence Dashboard - Shows real-time analytics from the API"""
