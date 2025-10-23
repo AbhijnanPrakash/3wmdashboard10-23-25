@@ -14,7 +14,7 @@ export default function HeatmapView({ data }) {
     return 'bg-red-500/30 border-red-500'
   }
 
-  const getFreshness Text = (days) => {
+  const getFreshnessText = (days) => {
     if (days === 999) return 'Never'
     if (days === 0) return 'Today'
     if (days === 1) return 'Yesterday'
