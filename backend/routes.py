@@ -2,6 +2,7 @@
 REST API routes for GAAR Intelligence Platform
 """
 from datetime import datetime, timedelta
+import os
 from typing import List, Optional, Dict
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
@@ -59,6 +60,19 @@ class GenerateReportRequest(BaseModel):
     website: str
     keyword: str
     industry: str
+
+
+class VisibilityWrapperRequest(BaseModel):
+    """Wrapper request to orchestrate prompts, ingestion, and visibility metrics"""
+    brand_name: str
+    website: Optional[str] = None
+    keyword: Optional[str] = ""
+    industry: Optional[str] = ""
+    prompt_count: Optional[int] = 12
+    engines: Optional[List[str]] = None
+    window: str = "7d"
+    run_ingestion: bool = True
+    competitor_hints: List[str] = []
 
 
 @router.post("/analyze/{answer_id}")
@@ -993,3 +1007,226 @@ IMPORTANT:
             status_code=500,
             detail=f"Report generation error: {str(e)}"
         )
+
+
+@router.post("/visibility")
+async def run_visibility_wrapper(body: VisibilityWrapperRequest):
+    """
+    Wrapper endpoint: given a brand (and optional website/keyword/industry),
+    it will generate prompts, optionally ingest real AI answers (Perplexity),
+    analyze mentions/sentiment, and return key visibility metrics (SOV + GAAR).
+    """
+    # Normalize prompt_count bounds
+    prompt_count = body.prompt_count or 12
+    prompt_count = max(6, min(20, prompt_count))
+
+    # Prepare response scaffold
+    response: Dict[str, any] = {
+        "status": "success",
+        "brand": body.brand_name,
+        "window": body.window,
+        "inputs": {
+            "website": body.website,
+            "keyword": body.keyword,
+            "industry": body.industry,
+            "prompt_count": prompt_count,
+            "engines": body.engines or ["perplexity"],
+            "run_ingestion": body.run_ingestion,
+        },
+        "ingestion": {
+            "enabled": False,
+            "engine": "perplexity",
+            "ingested_count": 0,
+        },
+        "prompts_used": [],
+        "metrics": {}
+    }
+
+    # Helper: fallback prompt generator (no API key required)
+    def make_fallback_prompts(brand: str, industry: str, keyword: str, count: int) -> List[Dict[str, str]]:
+        base = [
+            {"prompt_text": f"What is {brand}?"},
+            {"prompt_text": f"How does {brand} work?"},
+            {"prompt_text": f"Is {brand} good for small businesses?"},
+            {"prompt_text": f"What are the key features of {brand}?"},
+            {"prompt_text": f"Best {keyword or 'tools'} in {industry or 'this industry'}"},
+            {"prompt_text": f"Top {keyword or 'solutions'} for 2025"},
+            {"prompt_text": f"Compare {brand} with competitors"},
+            {"prompt_text": f"What makes {brand} different?"},
+            {"prompt_text": f"{brand} vs other {keyword or 'platforms'}"},
+            {"prompt_text": f"Who should use {brand}?"},
+            {"prompt_text": f"{brand} pricing and plans"},
+            {"prompt_text": f"Is {brand} worth it?"},
+            {"prompt_text": f"Best {industry or 'industry'} tools for startups"},
+            {"prompt_text": f"How to choose the right {keyword or 'platform'}"},
+            {"prompt_text": f"{brand} customer reviews and ratings"},
+        ]
+        return base[:count]
+
+    # Step 1: Ensure brand and engine exist; optionally update domain
+    with get_db() as db:
+        # Get or create brand
+        brand = db.query(models.Brand).filter_by(name=body.brand_name).first()
+        if not brand:
+            brand = models.Brand(name=body.brand_name, is_client=True)
+            db.add(brand)
+            db.flush()
+
+        if body.website:
+            # store canonical domain if not already set
+            try:
+                from urllib.parse import urlparse
+                parsed = urlparse(body.website)
+                domain = f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme and parsed.netloc else None
+                if domain and brand.canonical_domain != domain:
+                    brand.canonical_domain = domain
+            except Exception:
+                pass
+
+        # Get or create Perplexity engine
+        engine = db.query(models.Engine).filter_by(name="perplexity").first()
+        if not engine:
+            engine = models.Engine(name="perplexity")
+            db.add(engine)
+            db.flush()
+
+        # Step 2: Build prompts (with best-effort fallbacks)
+        prompts: List[Dict[str, str]] = []
+        used_fallback = False
+        try:
+            if body.website:
+                api_key = os.getenv("OPENAI_API_KEY", "")
+                # This function internally falls back to base prompts if API calls fail
+                gen = await prompt_generator.generate_prompts_from_website(
+                    company_name=body.brand_name,
+                    website=body.website,
+                    keyword=body.keyword or "",
+                    industry=body.industry or "",
+                    api_key=api_key,
+                    prompt_count=prompt_count,
+                )
+                prompts = gen.get("prompts", [])
+        except Exception:
+            # Ignore and use fallback
+            prompts = []
+
+        if not prompts:
+            prompts = make_fallback_prompts(
+                body.brand_name, body.industry or "", body.keyword or "", prompt_count
+            )
+            used_fallback = True
+
+        response["prompts_used"] = [p.get("prompt_text", "") for p in prompts]
+
+        # Step 3: Ingest answers from Perplexity and analyze (if enabled and API key present)
+        perplexity_key = os.getenv("PERPLEXITY_API_KEY", "")
+        do_ingest = bool(body.run_ingestion and perplexity_key)
+        response["ingestion"]["enabled"] = do_ingest
+
+        if do_ingest:
+            ingested_ids: List[int] = []
+            for p in prompts:
+                prompt_text = p.get("prompt_text", "").strip()
+                if not prompt_text:
+                    continue
+
+                # Store prompt
+                prompt_row = models.Prompt(
+                    topic=body.keyword or body.industry or "general",
+                    prompt_text=prompt_text,
+                    priority=7,
+                    active=True,
+                    category=p.get("category"),
+                    meta={"generated_from": "visibility_wrapper", "used_fallback": used_fallback},
+                )
+                db.add(prompt_row)
+                db.flush()
+
+                # Query Perplexity API
+                pp = await perplexity.ask(prompt_text)
+
+                # Store answer
+                answer = models.Answer(
+                    engine_id=engine.id,
+                    prompt_id=prompt_row.id,
+                    answer_text=pp.get("answer", ""),
+                    captured_at=datetime.utcnow(),
+                )
+                db.add(answer)
+                db.flush()
+
+                # Analyze
+                analysis_result = ai_analyzer.analyze_answer(
+                    answer_text=answer.answer_text,
+                    client_brand=body.brand_name,
+                    competitor_hints=body.competitor_hints or [],
+                )
+
+                analysis = models.Analysis(
+                    answer_id=answer.id,
+                    sentiment_score=analysis_result.get("sentiment_score", 0.0),
+                    sentiment_label=analysis_result.get("sentiment_label", "neutral"),
+                    sentiment_rationale=analysis_result.get("sentiment_rationale"),
+                    misrep_flag=analysis_result.get("misrep_flag", False),
+                    misrep_notes=analysis_result.get("misrep_notes", ""),
+                )
+                db.add(analysis)
+                db.flush()
+
+                for m in analysis_result.get("mentions", []):
+                    m_brand = db.query(models.Brand).filter_by(name=m.get("brand", "")).first()
+                    if not m_brand and m.get("brand"):
+                        m_brand = models.Brand(
+                            name=m["brand"],
+                            is_client=(m["brand"].lower() == body.brand_name.lower()),
+                        )
+                        db.add(m_brand)
+                        db.flush()
+
+                    if m_brand:
+                        mention = models.Mention(
+                            answer_id=answer.id,
+                            brand_id=m_brand.id,
+                            mention_type=m.get("mention_type", "direct"),
+                            confidence=float(m.get("confidence", 1.0)),
+                            position=m.get("position"),
+                        )
+                        db.add(mention)
+
+                ingested_ids.append(answer.id)
+
+            response["ingestion"]["ingested_count"] = len(ingested_ids)
+        else:
+            missing = []
+            if body.run_ingestion and not perplexity_key:
+                missing.append("PERPLEXITY_API_KEY")
+            response["ingestion"]["missing_api_keys"] = missing or None
+
+        # Step 4: Metrics aggregation (SOV + GAAR)
+        try:
+            sov = sov_calculator.calculate_sov(
+                db=db,
+                window=body.window,
+                engines=body.engines,
+                client_brand=body.brand_name,
+            )
+            response["metrics"]["sov"] = sov
+        except Exception as e:
+            response["metrics"]["sov_error"] = str(e)
+
+        try:
+            days = int(body.window.rstrip("d")) if body.window.endswith("d") else 7
+            gaar = gaar_scorer.calculate_gaar_score(
+                db=db, brand=body.brand_name, window_days=days
+            )
+            response["metrics"]["gaar"] = gaar
+        except Exception as e:
+            response["metrics"]["gaar_error"] = str(e)
+
+        # If no ingestion occurred and no brand data exists, hint next steps
+        if not response["ingestion"]["enabled"] and response["metrics"].get("sov", {}).get("total_mentions", 0) == 0:
+            response.setdefault("next_steps", []).append(
+                "Add PERPLEXITY_API_KEY to enable live AI ingestion"
+            )
+
+        return response
