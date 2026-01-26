@@ -75,6 +75,13 @@ The app will be available at:
 | `/api/ingest` | POST | Ingest a new AI answer |
 | `/api/topics` | GET | Get topic coverage heatmap |
 
+### Review Analyzer API (Real Estate Agents)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/reviews/ingest` | POST | Ingest multi-platform reviews for a real estate agent |
+| `/api/reviews/summary` | GET | Aggregate review sentiment, ratings, and themes |
+
 ### Example Usage
 
 **Analyze an answer:**
@@ -96,6 +103,40 @@ curl -X POST "http://localhost:5000/api/ingest" \
     "prompt_id": 1,
     "answer_text": "Your AI response text here..."
   }'
+```
+
+**Ingest agent reviews (multi-platform):**
+```bash
+curl -X POST "http://localhost:5000/api/reviews/ingest" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "agent_name": "Alex Morgan",
+    "canonical_domain": "alexmorganrealty.com",
+    "reviews": [
+      {
+        "platform": "google",
+        "rating": 5,
+        "rating_scale": 5,
+        "text": "Responsive, proactive, and great at negotiations.",
+        "author": "J. Kim",
+        "source_id": "google-123",
+        "created_at": "2025-12-01T10:15:00Z",
+        "url": "https://maps.google.com/?cid=123"
+      },
+      {
+        "platform": "zillow",
+        "rating": 4,
+        "text": "Very knowledgeable about the neighborhood.",
+        "author": "R. Patel",
+        "source_id": "zillow-789"
+      }
+    ]
+  }'
+```
+
+**Get review summary:**
+```bash
+curl "http://localhost:5000/api/reviews/summary?agent_name=Alex%20Morgan&window=180d&platforms=google,zillow"
 ```
 
 ## Database Schema

@@ -16,6 +16,7 @@ from backend import trends_engine
 from backend.connectors import perplexity, reddit, gplaces
 from backend import prompt_generator
 from backend import gaar_scorer
+from backend import review_analyzer
 
 router = APIRouter(prefix="/api")
 
@@ -287,6 +288,24 @@ class IngestSocialRequest(BaseModel):
     place_id: Optional[str] = None
 
 
+class ReviewItem(BaseModel):
+    platform: str
+    text: str
+    rating: Optional[float] = None
+    rating_scale: Optional[int] = 5
+    author: Optional[str] = None
+    source_id: Optional[str] = None
+    url: Optional[str] = None
+    created_at: Optional[datetime] = None
+
+
+class ReviewIngestRequest(BaseModel):
+    agent_name: str
+    reviews: List[ReviewItem]
+    canonical_domain: Optional[str] = None
+    is_client: bool = True
+
+
 @router.post("/ingest/ai")
 async def ingest_ai_answers(body: IngestAIRequest):
     """
@@ -516,6 +535,136 @@ async def get_brand_perception(brand: str, window: str = "7d"):
             "label": analysis_result.get("sentiment_label"),
             "rationale": analysis_result.get("sentiment_rationale"),
             "platforms": list(set(m.platform for m in mentions))
+        }
+
+
+@router.post("/reviews/ingest")
+async def ingest_agent_reviews(body: ReviewIngestRequest):
+    """
+    Ingest multi-platform reviews for a real estate agent.
+
+    Expected: list of review items with platform, text, optional rating, and metadata.
+    """
+    with get_db() as db:
+        brand = db.query(models.Brand).filter_by(name=body.agent_name).first()
+        if not brand:
+            brand = models.Brand(
+                name=body.agent_name,
+                canonical_domain=body.canonical_domain,
+                is_client=body.is_client
+            )
+            db.add(brand)
+            db.flush()
+        elif body.canonical_domain and not brand.canonical_domain:
+            brand.canonical_domain = body.canonical_domain
+
+        items_added = 0
+        items_skipped = 0
+
+        for review in body.reviews:
+            platform = (review.platform or "").strip().lower()
+            if not platform:
+                items_skipped += 1
+                continue
+
+            if review.source_id:
+                existing = db.query(models.SocialMention).filter_by(
+                    brand_id=brand.id,
+                    platform=platform,
+                    source_id=review.source_id
+                ).first()
+                if existing:
+                    items_skipped += 1
+                    continue
+
+            social_mention = models.SocialMention(
+                brand_id=brand.id,
+                platform=platform,
+                source_id=review.source_id,
+                text=review.text or "",
+                url=review.url,
+                created_at=review.created_at or datetime.utcnow(),
+                meta={
+                    "rating": review.rating,
+                    "rating_scale": review.rating_scale or 5,
+                    "rating_normalized": review_analyzer.normalize_rating(
+                        review.rating,
+                        review.rating_scale
+                    ),
+                    "author": review.author
+                }
+            )
+            db.add(social_mention)
+            items_added += 1
+
+        db.commit()
+        return {
+            "status": "success",
+            "agent": body.agent_name,
+            "items_added": items_added,
+            "items_skipped": items_skipped
+        }
+
+
+@router.get("/reviews/summary")
+async def get_review_summary(
+    agent_name: str,
+    window: str = "180d",
+    platforms: Optional[str] = None
+):
+    """
+    Aggregate and analyze reviews for a real estate agent.
+    """
+    days = int(window.rstrip("d"))
+    since = datetime.utcnow() - timedelta(days=days)
+    platform_list = [
+        p.strip().lower() for p in platforms.split(",")
+        if p.strip()
+    ] if platforms else None
+
+    with get_db() as db:
+        brand = db.query(models.Brand).filter_by(name=agent_name).first()
+        if not brand:
+            raise HTTPException(status_code=404, detail="Agent not found")
+
+        query = db.query(models.SocialMention).filter(
+            and_(
+                models.SocialMention.brand_id == brand.id,
+                models.SocialMention.created_at >= since
+            )
+        )
+        if platform_list:
+            query = query.filter(models.SocialMention.platform.in_(platform_list))
+
+        mentions = query.order_by(models.SocialMention.created_at.desc()).all()
+
+        reviews = []
+        for mention in mentions:
+            meta = mention.meta or {}
+            rating = meta.get("rating_normalized")
+            rating_scale = 5
+            if rating is None:
+                rating = meta.get("rating")
+                rating_scale = meta.get("rating_scale", 5)
+            reviews.append({
+                "platform": mention.platform,
+                "text": mention.text,
+                "rating": rating,
+                "rating_scale": rating_scale,
+                "author": meta.get("author"),
+                "created_at": mention.created_at,
+                "url": mention.url,
+                "source_id": mention.source_id
+            })
+
+        results = review_analyzer.analyze_reviews(agent_name, reviews)
+
+        return {
+            "agent": agent_name,
+            "window": window,
+            "filters": {"platforms": platform_list},
+            "count": len(reviews),
+            **results
         }
 
 
