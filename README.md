@@ -136,8 +136,13 @@ curl -X POST "http://localhost:5000/api/reviews/ingest" \
 
 **Get review summary:**
 ```bash
-curl "http://localhost:5000/api/reviews/summary?agent_name=Alex%20Morgan&window=180d&platforms=google,zillow"
+curl "http://localhost:5000/api/reviews/summary?agent_name=Alex%20Morgan&window=180d&platforms=google,zillow&market=Roanoke"
 ```
+
+Review summaries include:
+- Quantitative stats (average rating, review velocity, platform concentration)
+- Language & trust clustering by sentence (relationship, process, expertise, outcomes, comparative)
+- Confidence guardrails (what AI can/cannot confidently say)
 
 ## Database Schema
 

@@ -562,8 +562,8 @@ async def ingest_agent_reviews(body: ReviewIngestRequest):
         items_skipped = 0
 
         for review in body.reviews:
-            platform = (review.platform or "").strip().lower()
-            if not platform:
+            platform = review_analyzer.normalize_platform(review.platform)
+            if not platform or platform == "other":
                 items_skipped += 1
                 continue
 
@@ -610,17 +610,23 @@ async def ingest_agent_reviews(body: ReviewIngestRequest):
 async def get_review_summary(
     agent_name: str,
     window: str = "180d",
-    platforms: Optional[str] = None
+    platforms: Optional[str] = None,
+    market: Optional[str] = None
 ):
     """
     Aggregate and analyze reviews for a real estate agent.
     """
     days = int(window.rstrip("d"))
     since = datetime.utcnow() - timedelta(days=days)
-    platform_list = [
-        p.strip().lower() for p in platforms.split(",")
-        if p.strip()
-    ] if platforms else None
+    platform_list = None
+    if platforms:
+        platform_list = []
+        for platform in platforms.split(","):
+            if not platform.strip():
+                continue
+            normalized = review_analyzer.normalize_platform(platform)
+            if normalized != "other":
+                platform_list.append(normalized)
 
     with get_db() as db:
         brand = db.query(models.Brand).filter_by(name=agent_name).first()
@@ -657,7 +663,7 @@ async def get_review_summary(
                 "source_id": mention.source_id
             })
 
-        results = review_analyzer.analyze_reviews(agent_name, reviews)
+        results = review_analyzer.analyze_reviews(agent_name, reviews, market=market)
 
         return {
             "agent": agent_name,

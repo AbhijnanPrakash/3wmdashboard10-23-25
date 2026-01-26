@@ -8,7 +8,7 @@ import json
 import os
 import re
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from openai import OpenAI
@@ -23,6 +23,74 @@ STOPWORDS = {
     "agent", "realtor", "real", "estate", "home", "house", "property", "team",
     "broker", "brokerage", "client", "clients", "buyer", "buyers", "seller",
     "sellers", "sale", "buying", "selling",
+}
+
+PLATFORM_ALIASES = {
+    "google": "gbp",
+    "google business profile": "gbp",
+    "gplaces": "gbp",
+    "gbp": "gbp",
+    "zillow": "zillow",
+    "homes": "homes",
+    "homes.com": "homes",
+    "realtor": "realtor",
+    "realtor.com": "realtor",
+    "website": "website",
+    "site": "website",
+    "web": "website",
+}
+
+CATEGORY_KEYWORDS = {
+    "relationship_trust": [
+        "kind", "friendly", "patient", "responsive", "communicative", "trust",
+        "trustworthy", "honest", "caring", "supportive", "helpful", "attentive",
+        "easy to work", "listened", "listens", "available",
+    ],
+    "process_trust": [
+        "organized", "guided", "process", "paperwork", "timeline", "steps",
+        "kept us informed", "updates", "on time", "smooth", "stress free",
+        "walked us through", "explained", "clear", "structured",
+    ],
+    "expertise": [
+        "market", "pricing", "price", "strategy", "neighborhood", "knowledge",
+        "knowledgeable", "expert", "valuation", "comps", "comparables",
+        "negotiation", "negotiated", "inspection", "contract",
+    ],
+    "outcomes": [
+        "sold", "closed", "above ask", "over asking", "quick", "fast", "offer",
+        "multiple offers", "results", "outcome", "deal", "accepted",
+    ],
+    "comparative": [
+        "best", "better", "top", "number one", "most", "only agent",
+        "other agents", "compared to", "than others", "recommend",
+    ],
+}
+
+CATEGORY_PATTERNS = {
+    "relationship_trust": [
+        re.compile(r"easy to work with", re.I),
+        re.compile(r"went above and beyond", re.I),
+    ],
+    "process_trust": [
+        re.compile(r"kept (us|me) informed", re.I),
+        re.compile(r"walked (us|me) through", re.I),
+        re.compile(r"made (it|everything) easy", re.I),
+    ],
+    "expertise": [
+        re.compile(r"pricing strategy", re.I),
+        re.compile(r"market knowledge", re.I),
+        re.compile(r"strong negotiation", re.I),
+    ],
+    "outcomes": [
+        re.compile(r"above (ask|asking)", re.I),
+        re.compile(r"sold in (\d+ )?days", re.I),
+        re.compile(r"under contract", re.I),
+    ],
+    "comparative": [
+        re.compile(r"better than", re.I),
+        re.compile(r"best agent", re.I),
+        re.compile(r"#?1 agent", re.I),
+    ],
 }
 
 POSITIVE_WORDS = {
@@ -69,6 +137,13 @@ def _tokenize(text: str) -> List[str]:
     return re.findall(r"[a-z0-9']+", text.lower())
 
 
+def normalize_platform(platform: Optional[str]) -> str:
+    if not platform:
+        return "other"
+    normalized = PLATFORM_ALIASES.get(platform.strip().lower())
+    return normalized if normalized else platform.strip().lower()
+
+
 def _normalize_rating(value: Optional[float], scale: Optional[int] = 5) -> Optional[float]:
     if value is None:
         return None
@@ -107,6 +182,57 @@ def _label_from_score(score: float) -> str:
     return "neutral"
 
 
+def _split_sentences(text: str) -> List[str]:
+    if not text:
+        return []
+    cleaned = re.sub(r"\s+", " ", text.strip())
+    if not cleaned:
+        return []
+    parts = re.split(r"(?<=[.!?])\s+", cleaned)
+    sentences = [p.strip() for p in parts if p.strip()]
+    return sentences
+
+
+def _score_sentence(sentence: str) -> Dict[str, int]:
+    lowered = sentence.lower()
+    scores = {category: 0 for category in CATEGORY_KEYWORDS}
+    for category, keywords in CATEGORY_KEYWORDS.items():
+        for keyword in keywords:
+            if keyword in lowered:
+                scores[category] += 1
+    for category, patterns in CATEGORY_PATTERNS.items():
+        for pattern in patterns:
+            if pattern.search(sentence):
+                scores[category] += 2
+    return scores
+
+
+def _classify_sentence(sentence: str) -> Dict[str, Any]:
+    scores = _score_sentence(sentence)
+    best_category = "other"
+    best_score = 0
+    for category in CATEGORY_KEYWORDS:
+        score = scores.get(category, 0)
+        if score > best_score:
+            best_category = category
+            best_score = score
+
+    if best_score == 0:
+        confidence = 0.1
+    else:
+        confidence = min(0.95, 0.35 + (0.2 * best_score))
+
+    sentiment_score = _lexical_sentiment_score(sentence)
+    sentiment_label = _label_from_score(sentiment_score)
+
+    return {
+        "category": best_category,
+        "confidence": round(confidence, 3),
+        "sentiment": sentiment_label,
+        "sentiment_score": round(sentiment_score, 3),
+        "keyword_hits": scores.get(best_category, 0),
+    }
+
 def _extract_top_terms(texts: List[str], limit: int = 12) -> List[str]:
     unigrams = Counter()
     bigrams = Counter()
@@ -140,6 +266,122 @@ def _clean_quote(text: str, limit: int = 180) -> str:
     return text[: limit - 3].rstrip() + "..."
 
 
+def _parse_datetime(value: Any) -> Optional[datetime]:
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, str):
+        try:
+            return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    return None
+
+
+def _compute_review_velocity(dates: List[datetime], now: Optional[datetime] = None) -> Dict[str, Any]:
+    if not dates:
+        return {
+            "per_30d": 0.0,
+            "recent_30d": 0,
+            "recent_90d": 0,
+            "window_days": 0,
+        }
+
+    now = now or datetime.utcnow()
+    earliest = min(dates)
+    latest = max(dates)
+    span_days = max(1, (latest - earliest).days + 1)
+
+    recent_30d = sum(1 for d in dates if d >= now - timedelta(days=30))
+    recent_90d = sum(1 for d in dates if d >= now - timedelta(days=90))
+
+    per_30d = round((len(dates) / span_days) * 30, 2)
+
+    return {
+        "per_30d": per_30d,
+        "recent_30d": recent_30d,
+        "recent_90d": recent_90d,
+        "window_days": span_days,
+    }
+
+
+def _build_language_trust_diagnostics(
+    reviews: List[Dict[str, Any]],
+    max_sentences: int = 250
+) -> Dict[str, Any]:
+    sentence_classifications = []
+    category_counts = Counter()
+    total_sentences = 0
+    examples: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+
+    for review in reviews:
+        text = review.get("text") or ""
+        platform = normalize_platform(review.get("platform"))
+        for sentence in _split_sentences(text):
+            total_sentences += 1
+            classification = _classify_sentence(sentence)
+            category = classification["category"]
+            category_counts[category] += 1
+
+            if len(sentence_classifications) < max_sentences:
+                sentence_classifications.append({
+                    "sentence": sentence,
+                    "platform": platform,
+                    **classification,
+                })
+
+            if len(examples[category]) < 3 and classification["confidence"] >= 0.45:
+                examples[category].append({
+                    "sentence": sentence,
+                    "confidence": classification["confidence"],
+                })
+
+    cluster_summary = {}
+    for category, count in category_counts.items():
+        share = round(count / total_sentences, 3) if total_sentences else 0.0
+        cluster_summary[category] = {
+            "count": count,
+            "share": share,
+            "examples": [e["sentence"] for e in examples.get(category, [])],
+        }
+
+    return {
+        "sentence_count": total_sentences,
+        "sentence_samples": sentence_classifications,
+        "cluster_summary": cluster_summary,
+    }
+
+
+def _build_confidence_statements(
+    agent_name: str,
+    cluster_summary: Dict[str, Any],
+    total_sentences: int,
+    market: Optional[str] = None
+) -> Dict[str, List[str]]:
+    min_threshold = max(2, int(total_sentences * 0.08))
+    relationship_count = cluster_summary.get("relationship_trust", {}).get("count", 0)
+    expertise_count = cluster_summary.get("expertise", {}).get("count", 0)
+    comparative_count = cluster_summary.get("comparative", {}).get("count", 0)
+
+    can_say = []
+    if relationship_count >= min_threshold:
+        can_say.append(f"Clients like working with {agent_name}.")
+
+    cannot_say = []
+    market_label = market or "your market"
+    if comparative_count < max(3, int(total_sentences * 0.1)):
+        cannot_say.append(f"{agent_name} is the best agent to sell in {market_label}.")
+    if expertise_count < min_threshold:
+        cannot_say.append(f"{agent_name} is known for strong pricing strategy.")
+
+    return {
+        "can_confidently_say": can_say,
+        "cannot_confidently_say": cannot_say,
+        "thresholds": {
+            "min_sentence_threshold": min_threshold,
+            "comparative_threshold": max(3, int(total_sentences * 0.1)),
+        },
+    }
+
 def build_review_stats(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
     ratings: List[float] = []
     rating_distribution = {str(i): 0 for i in range(1, 6)}
@@ -151,19 +393,19 @@ def build_review_stats(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
         "_ratings": [],
     })
 
-    created_dates = []
+    created_dates: List[datetime] = []
     texts = []
 
     for review in reviews:
-        platform = (review.get("platform") or "unknown").lower()
+        platform = normalize_platform(review.get("platform"))
         rating = _normalize_rating(review.get("rating"), review.get("rating_scale", 5))
-        created_at = review.get("created_at")
+        created_at = _parse_datetime(review.get("created_at"))
         text = review.get("text") or ""
 
         texts.append(text)
         platform_stats[platform]["count"] += 1
 
-        if isinstance(created_at, datetime):
+        if created_at:
             created_dates.append(created_at)
             latest = platform_stats[platform]["latest_review"]
             if latest is None or created_at > latest:
@@ -192,6 +434,21 @@ def build_review_stats(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
         }
 
     top_terms = _extract_top_terms(texts)
+    review_velocity = _compute_review_velocity(created_dates)
+
+    platform_concentration = {}
+    total_reviews = len(reviews)
+    for platform, stats in platform_stats.items():
+        count = stats.get("count", 0)
+        share = round(count / total_reviews, 3) if total_reviews else 0.0
+        platform_concentration[platform] = {
+            "count": count,
+            "share": share,
+        }
+
+    top_platform = None
+    if platform_concentration:
+        top_platform = max(platform_concentration.items(), key=lambda item: item[1]["count"])[0]
 
     return {
         "count": len(reviews),
@@ -201,6 +458,12 @@ def build_review_stats(reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
         "date_range": date_range,
         "top_keywords": top_terms,
         "rating_coverage": round(len(ratings) / len(reviews), 3) if reviews else 0.0,
+        "review_velocity": review_velocity,
+        "platform_concentration": {
+            "platforms": platform_concentration,
+            "top_platform": top_platform,
+            "top_platform_share": platform_concentration.get(top_platform, {}).get("share") if top_platform else 0.0,
+        },
     }
 
 
@@ -344,10 +607,34 @@ def _heuristic_summary(agent_name: str, reviews: List[Dict[str, Any]], stats: Di
     }
 
 
-def analyze_reviews(agent_name: str, reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
+def analyze_reviews(
+    agent_name: str,
+    reviews: List[Dict[str, Any]],
+    market: Optional[str] = None
+) -> Dict[str, Any]:
     stats = build_review_stats(reviews)
+    language_trust = _build_language_trust_diagnostics(reviews)
+    confidence = _build_confidence_statements(
+        agent_name=agent_name,
+        cluster_summary=language_trust.get("cluster_summary", {}),
+        total_sentences=language_trust.get("sentence_count", 0),
+        market=market,
+    )
     llm_result = _summarize_with_llm(agent_name, reviews)
+    diagnostics = {
+        "quantitative": {
+            "average_rating": stats.get("avg_rating"),
+            "review_velocity": stats.get("review_velocity"),
+            "platform_concentration": stats.get("platform_concentration"),
+        },
+        "language_trust": language_trust,
+        "confidence": confidence,
+    }
     if llm_result:
         llm_result.setdefault("method", "openai")
-        return {"stats": stats, "analysis": llm_result}
-    return {"stats": stats, "analysis": _heuristic_summary(agent_name, reviews, stats)}
+        return {"stats": stats, "analysis": llm_result, "diagnostics": diagnostics}
+    return {
+        "stats": stats,
+        "analysis": _heuristic_summary(agent_name, reviews, stats),
+        "diagnostics": diagnostics,
+    }
