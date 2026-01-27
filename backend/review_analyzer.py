@@ -10,6 +10,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlparse, parse_qs
 
 from openai import OpenAI
 
@@ -142,6 +143,35 @@ def normalize_platform(platform: Optional[str]) -> str:
         return "other"
     normalized = PLATFORM_ALIASES.get(platform.strip().lower())
     return normalized if normalized else platform.strip().lower()
+
+
+def infer_platform_from_url(url: Optional[str], fallback: Optional[str] = None) -> str:
+    if fallback:
+        return normalize_platform(fallback)
+    if not url:
+        return "other"
+    hostname = urlparse(url).netloc.lower()
+    if "zillow.com" in hostname:
+        return "zillow"
+    if "realtor.com" in hostname:
+        return "realtor"
+    if "homes.com" in hostname:
+        return "homes"
+    if "google." in hostname or "goo.gl" in hostname or "maps.app.goo.gl" in hostname:
+        return "gbp"
+    return "other"
+
+
+def extract_place_id(url: Optional[str]) -> Optional[str]:
+    if not url:
+        return None
+    parsed = urlparse(url)
+    query = parse_qs(parsed.query)
+    for key in ("place_id", "placeid", "placeId"):
+        values = query.get(key)
+        if values:
+            return values[0]
+    return None
 
 
 def _normalize_rating(value: Optional[float], scale: Optional[int] = 5) -> Optional[float]:

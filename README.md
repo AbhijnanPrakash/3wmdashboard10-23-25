@@ -80,6 +80,7 @@ The app will be available at:
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/api/reviews/ingest` | POST | Ingest multi-platform reviews for a real estate agent |
+| `/api/reviews/ingest/profile` | POST | Fetch reviews from a profile URL (Zillow/GBP) |
 | `/api/reviews/summary` | GET | Aggregate review sentiment, ratings, and themes |
 
 ### Example Usage
@@ -143,6 +144,20 @@ Review summaries include:
 - Quantitative stats (average rating, review velocity, platform concentration)
 - Language & trust clustering by sentence (relationship, process, expertise, outcomes, comparative)
 - Confidence guardrails (what AI can/cannot confidently say)
+
+**Fetch reviews from a Zillow profile URL (best-effort):**
+```bash
+curl -X POST "http://localhost:5000/api/reviews/ingest/profile" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "agent_name": "Bailey Jenkins",
+    "profile_url": "https://www.zillow.com/profile/bailey%20jenkins0",
+    "platform": "zillow",
+    "limit": 50
+  }'
+```
+
+Note: Zillow parsing is best-effort and may fail if the page structure changes.
 
 ## Database Schema
 

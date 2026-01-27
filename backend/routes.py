@@ -2,7 +2,7 @@
 REST API routes for GAAR Intelligence Platform
 """
 from datetime import datetime, timedelta
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -13,7 +13,7 @@ from backend import models
 from backend import ai_analyzer
 from backend import sov_calculator
 from backend import trends_engine
-from backend.connectors import perplexity, reddit, gplaces
+from backend.connectors import perplexity, reddit, gplaces, zillow
 from backend import prompt_generator
 from backend import gaar_scorer
 from backend import review_analyzer
@@ -302,6 +302,16 @@ class ReviewItem(BaseModel):
 class ReviewIngestRequest(BaseModel):
     agent_name: str
     reviews: List[ReviewItem]
+    canonical_domain: Optional[str] = None
+    is_client: bool = True
+
+
+class ReviewProfileIngestRequest(BaseModel):
+    agent_name: str
+    profile_url: str
+    platform: Optional[str] = None
+    limit: int = 50
+    place_id: Optional[str] = None
     canonical_domain: Optional[str] = None
     is_client: bool = True
 
@@ -603,6 +613,122 @@ async def ingest_agent_reviews(body: ReviewIngestRequest):
             "agent": body.agent_name,
             "items_added": items_added,
             "items_skipped": items_skipped
+        }
+
+
+@router.post("/reviews/ingest/profile")
+async def ingest_reviews_from_profile(body: ReviewProfileIngestRequest):
+    """
+    Fetch and ingest reviews from a platform profile URL (best-effort).
+    Currently supported: Zillow (HTML parsing) and GBP (place_id required).
+    """
+    platform = review_analyzer.infer_platform_from_url(body.profile_url, body.platform)
+    if platform == "other":
+        raise HTTPException(status_code=400, detail="Unsupported or unknown platform URL")
+
+    fetched: Dict[str, Any] = {}
+    if platform == "zillow":
+        fetched = await zillow.fetch_profile_reviews(
+            body.profile_url,
+            max_reviews=body.limit
+        )
+    elif platform == "gbp":
+        place_id = body.place_id or review_analyzer.extract_place_id(body.profile_url)
+        if not place_id:
+            raise HTTPException(
+                status_code=400,
+                detail="place_id required for GBP review ingestion"
+            )
+        places_data = await gplaces.place_reviews(place_id, max_reviews=body.limit)
+        reviews = []
+        for review in places_data.get("reviews", []):
+            review_timestamp = review.get("time", int(datetime.utcnow().timestamp()))
+            reviews.append({
+                "text": review.get("text", ""),
+                "rating": review.get("rating"),
+                "created_at": datetime.utcfromtimestamp(review_timestamp),
+                "author": review.get("author_name"),
+                "source_id": str(review_timestamp)
+            })
+        fetched = {"reviews": reviews, "count": len(reviews), "source": "gbp"}
+    else:
+        raise HTTPException(status_code=400, detail=f"Platform '{platform}' not supported yet")
+
+    if fetched.get("error"):
+        raise HTTPException(status_code=400, detail=fetched["error"])
+
+    with get_db() as db:
+        brand = db.query(models.Brand).filter_by(name=body.agent_name).first()
+        if not brand:
+            brand = models.Brand(
+                name=body.agent_name,
+                canonical_domain=body.canonical_domain,
+                is_client=body.is_client
+            )
+            db.add(brand)
+            db.flush()
+        elif body.canonical_domain and not brand.canonical_domain:
+            brand.canonical_domain = body.canonical_domain
+
+        items_added = 0
+        items_skipped = 0
+
+        for review in fetched.get("reviews", []):
+            text = review.get("text") or ""
+            if not text:
+                items_skipped += 1
+                continue
+
+            source_id = review.get("source_id")
+            if source_id:
+                existing = db.query(models.SocialMention).filter_by(
+                    brand_id=brand.id,
+                    platform=platform,
+                    source_id=source_id
+                ).first()
+                if existing:
+                    items_skipped += 1
+                    continue
+
+            created_at = review.get("created_at")
+            if isinstance(created_at, str):
+                try:
+                    created_at = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+                except ValueError:
+                    created_at = None
+
+            normalized_rating = review_analyzer.normalize_rating(
+                review.get("rating"),
+                5
+            )
+
+            social_mention = models.SocialMention(
+                brand_id=brand.id,
+                platform=platform,
+                source_id=source_id,
+                text=text,
+                url=body.profile_url,
+                created_at=created_at or datetime.utcnow(),
+                meta={
+                    "rating": review.get("rating"),
+                    "rating_scale": 5,
+                    "rating_normalized": normalized_rating,
+                    "author": review.get("author"),
+                    "profile_url": body.profile_url
+                }
+            )
+            db.add(social_mention)
+            items_added += 1
+
+        db.commit()
+
+        return {
+            "status": "success",
+            "agent": body.agent_name,
+            "platform": platform,
+            "items_added": items_added,
+            "items_skipped": items_skipped,
+            "fetched_count": fetched.get("count", 0)
         }
 
 
